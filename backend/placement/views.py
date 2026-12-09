@@ -590,7 +590,7 @@ def a_boot(request):
         'pol': {'one': int(pol.one_offer), 'dream': pol.dream_multiplier},
         'cos': [ser.s_company(c) for c in Company.objects.all()],
         'jobs': [ser.s_job(j) for j in Job.objects.all()],
-        'st': [ser.s_student(s) for s in Student.objects.select_related('user').prefetch_related('projects', 'certs')],
+        'st': [ser.s_student(s) for s in Student.objects.filter(onboarded=True).select_related('user').prefetch_related('projects', 'certs')],
         'apps': [ser.s_app(a) for a in Application.objects.prefetch_related('events')],
         'iv': [ser.s_interview(i) for i in Interview.objects.select_related('application').order_by('scheduled')],
         'resources': [ser.s_resource(r) for r in CareerResource.objects.order_by('-created')],

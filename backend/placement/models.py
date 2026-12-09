@@ -83,7 +83,7 @@ class Student(models.Model):
     # education
     college = models.CharField(max_length=160, blank=True)
     degree = models.CharField(max_length=60, blank=True)
-    department = models.CharField(max_length=60, default='Computer Engineering')
+    department = models.CharField(max_length=60, blank=True, default='')
     current_year = models.CharField(max_length=20, blank=True)
     passing_year = models.PositiveIntegerField(null=True, blank=True)
     p10 = models.FloatField(default=0)

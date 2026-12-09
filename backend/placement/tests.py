@@ -77,9 +77,14 @@ class ApiTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(r.json()['verify'])
         self.assertNotIn('token', r.json())
+        student = Student.objects.get(user__username='t@x.com')
+        self.assertEqual(student.department, '')
         from django.core import mail
         code = re.search(r'\b(\d{6})\b', mail.outbox[-1].body).group(1)
         t = self.req('post', '/auth/verify', {'email': 't@x.com', 'code': code}).json()['token']
+        admin = self.login('admin@careertrack.com', 'admin123', 'admin')
+        roster = self.req('get', '/admin/bootstrap', token=admin).json()['st']
+        self.assertNotIn(student.id, [entry['id'] for entry in roster])
         self.assertEqual(self.req('post', '/auth/register', {'name': 'A', 'email': 'bad', 'phone': '1', 'password': 'x'}).status_code, 400)
         self.assertEqual(self.req('put', '/student/profile', {'finish': True}, t).status_code, 400)     # cannot finish early
         steps = [{'dob': '2003-07-15', 'gender': 'Male', 'loc': 'Pune', 'ad': '12 Road, Pune', 'step': 3},
@@ -89,6 +94,8 @@ class ApiTests(TestCase):
             self.assertEqual(self.req('put', '/student/profile', s, t).status_code, 200)
         me = self.req('put', '/student/profile', {'finish': True}, t).json()['me']
         self.assertTrue(me['ob'])
+        roster = self.req('get', '/admin/bootstrap', token=admin).json()['st']
+        self.assertIn(student.id, [entry['id'] for entry in roster])
         self.assertEqual(me['pct'], 80.8)                      # 8.5 CGPA x 9.5
         self.assertEqual(me['sec']['skills'], True)
         up = self.client.post('/api/student/resume', {'file': SimpleUploadedFile('cv.pdf', b'%PDF-1.4 test')}, HTTP_AUTHORIZATION=f'Bearer {t}')
