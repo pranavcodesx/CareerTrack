@@ -6,7 +6,7 @@ import type {AppConfig} from './types';
 import {$,$$,S,esc,m,DEPTS,CATS,media,db,api,boot,call,ok,DAY,co,job,stu,ini,fd,avatar,ago,badge,empty,pkmax,left,offer,elig,fld,sel,head,tbl,pgr,toast,modal,ask,V404,FV,ui,A,F,rr,start} from './core';
 import './types';
 import {renderResourceManagement} from './resources';
-if(!S.get('admintok')){location.replace('login.html');throw 0}
+if(!S.get('admintok')){location.replace('/portal.html?role=admin');throw 0}
 const SS=['Applied','In Review','Shortlisted','Selected','Rejected','Closed'],placed=()=>new Set(db.apps.filter(a=>a.st=='Selected').map(a=>a.s)),eligList=j=>db.st.filter(s=>s.s=='Active'&&s.ob&&elig(s,j).ok),pend=a=>['Applied','In Review'].includes(a.st)&&(Date.now()-+new Date(a.dt))/DAY>7,isNewApplication=a=>{const age=Date.now()-new Date(a.dt).getTime();return a.st=='Applied'&&age>=0&&age<=7*DAY};
 const bar=(ph,x='',className='')=>`<div class="flt ${className}"><input class="fl" name="q" type="search" placeholder="${ph}" value="${esc(FV.q)}" aria-label="${ph}">${x}</div>`;
 const acts=(k,id)=>`<td class="ac"><button class="ib" data-a="${k}E" data-id="${id}" aria-label="Edit">✏️</button><button class="ib dn" data-a="${k}D" data-id="${id}" aria-label="Delete">🗑</button></td>`;

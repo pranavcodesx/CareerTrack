@@ -50,7 +50,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=student");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -650,7 +650,7 @@ ${certs.length ? `<div class="portfolio-cert-list">${m(certs, (c, i) => `<articl
 
   // src/onboarding.ts
   if (!S.get("studenttok")) {
-    location.replace("login.html");
+    location.replace("/portal.html?role=student");
     throw 0;
   }
   var STEPS = [["account", "Account"], ["personal", "Personal"], ["education", "Education"], ["skills", "Skills"], ["projects", "Projects"], ["resume", "Resume"], ["prefs", "Preferences"], ["review", "Review"]];

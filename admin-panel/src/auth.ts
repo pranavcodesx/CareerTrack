@@ -11,8 +11,8 @@ register:{h:'Create your account',p:"It's free and takes a minute. You will set 
 forgot:{h:'Reset your password',p:'Enter your email and we will send you a 6 digit code.',b:'Send reset code',r:"Locked out? We'll get you back in.",l:['Secure 6 digit reset code','Valid for 15 minutes','Back to your dashboard in seconds']}};
 let stage=1;
 function draw(extra:{email?:string;dev?:string}={}){const c=COPY[M],reset=M=='forgot'&&stage==2;
-const lnk=M=='login'?(ST?`New here? <a href="register.html">Create an account</a>`:''):M=='register'?'Already have an account? <a href="login.html">Sign in</a>':'<a href="login.html">Back to sign in</a>';
-$('#root').innerHTML=`<div class="au2"><section class="aL"><div class="aTop"><a class="logo" href="${ST?'index.html':'#'}">${LOGO.replace('#a995ff','#1b1650')}<span>Career<b>Track</b></span></a>${ST?'<a class="back" href="index.html">← Back to website</a>':'<span class="back">Admin panel</span>'}</div>
+const lnk=M=='login'?(ST?`New here? <a href="register.html">Create an account</a>`:'<a href="/portal.html?role=admin">Use the shared CareerTrack sign-in</a>'):M=='register'?'<a href="/portal.html?role=admin">Sign in to CareerTrack</a>':'<a href="/portal.html?role=admin">Back to sign in</a>';
+$('#root').innerHTML=`<div class="au2"><section class="aL"><div class="aTop"><a class="logo" href="${ST?'index.html':'#'}">${LOGO.replace('#a995ff','#1b1650')}<span>Career<b>Track</b></span></a>${ST?'<a class="back" href="index.html">← Back to website</a>':'<a class="back" href="/portal.html?role=admin">Admin panel · Shared sign in</a>'}</div>
 <div class="aC"><form id="af" class="afm" novalidate><h1>${reset?'Enter the code':c.h}</h1><p class="mu">${reset?'We sent a 6 digit code to your email.':c.p}</p>
 ${M=='register'?field('Full name','name','text','user','autocomplete="name" placeholder="e.g. Swara Narkar"'):''}
 ${field('Email address','email','email','mail',`autocomplete="email" placeholder="you@example.com" value="${esc(extra.email||'')}" ${reset?'readonly':''}`)}

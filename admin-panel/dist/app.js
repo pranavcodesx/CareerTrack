@@ -54,7 +54,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=admin");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -382,7 +382,7 @@
   var offline = (e) => $("#root").innerHTML = `<div class="ld err"><h2>Server not reachable</h2><p>${esc(e.error)}</p><button class="btn fill" onclick="location.reload()">Try again</button></div>`;
   async function start(c) {
     if (!S.get(ROLE + "tok")) {
-      location.replace("login.html");
+      location.replace("/portal.html?role=admin");
       return;
     }
     $("#root").innerHTML = '<div class="ld"><i></i>Loading\u2026</div>';
@@ -1372,7 +1372,7 @@
 
   // src/app.ts
   if (!S.get("admintok")) {
-    location.replace("login.html");
+    location.replace("/portal.html?role=admin");
     throw 0;
   }
   var SS = ["Applied", "In Review", "Shortlisted", "Selected", "Rejected", "Closed"];

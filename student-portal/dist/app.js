@@ -54,7 +54,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=student");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -404,7 +404,7 @@
   var offline = (e) => $("#root").innerHTML = `<div class="ld err"><h2>Server not reachable</h2><p>${esc(e.error)}</p><button class="btn fill" onclick="location.reload()">Try again</button></div>`;
   async function start(c) {
     if (!S.get(ROLE + "tok")) {
-      location.replace("login.html");
+      location.replace("/portal.html?role=student");
       return;
     }
     $("#root").innerHTML = '<div class="ld"><i></i>Loading\u2026</div>';
@@ -3082,7 +3082,7 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
 
   // src/app.ts
   if (!S.get("studenttok")) {
-    location.replace("login.html");
+    location.replace("/portal.html?role=student");
     throw 0;
   }
   var mine = () => db.apps.filter((a) => a.s == ME().id);
@@ -3220,7 +3220,7 @@ ${filterDropdown("app-filter-date", "period", "Filter by date", { value: FV.peri
       location.replace("onboarding.html");
       return false;
     }
-  }, nav: [["dashboard", "\u25A6", "Dashboard", "Main"], ["jobs", "\u{1F4BC}", "Job Opportunities", "Main"], ["matches", "\u2B50", "AI Job Matches", "Main"], ["companies", "\u{1F3E2}", "Companies", "Main"], ["applications", "\u{1F4E8}", "My Applications", "Main"], ["offers", "\u{1F389}", "My Offers", "Main"], ["interviews", "\u{1F4C5}", "Interviews & Calendar", "Main"], ["profile", "\u{1F464}", "My Profile", "Profile"], ["projects", "\u{1F9E9}", "Projects", "Profile"], ["certificates", "\u{1F3C5}", "Certificates", "Profile"], ["builder", "\u{1F4C4}", "Resume Builder", "Profile"], ["resumeai", "\u{1F50D}", "Resume Analyzer", "Profile"], ["readiness", "\u{1F3AF}", "Skill Gap & Readiness", "Growth"], ["careers", "\u{1F9ED}", "Career Paths", "Growth"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Growth"], ["stats", "\u{1F4CA}", "Placement Stats", "Growth"], ["resources", "\u{1F4DA}", "Career Resources", "Growth"], ["notifications", "\u{1F514}", "Notifications", "Account"], ["help", "\u2753", "Help & FAQ", "Account"], ["settings", "\u2699\uFE0F", "Settings", "Account"]], al: { job: "jobs", track: "applications", test: "tests", result: "tests" }, views: V, to: "login.html", sp: "Search jobs", sv: "jobs", pf: "profile", user: ME, unread: () => db.nt.filter((x) => !x.rd).length };
+  }, nav: [["dashboard", "\u25A6", "Dashboard", "Main"], ["jobs", "\u{1F4BC}", "Job Opportunities", "Main"], ["matches", "\u2B50", "AI Job Matches", "Main"], ["companies", "\u{1F3E2}", "Companies", "Main"], ["applications", "\u{1F4E8}", "My Applications", "Main"], ["offers", "\u{1F389}", "My Offers", "Main"], ["interviews", "\u{1F4C5}", "Interviews & Calendar", "Main"], ["profile", "\u{1F464}", "My Profile", "Profile"], ["projects", "\u{1F9E9}", "Projects", "Profile"], ["certificates", "\u{1F3C5}", "Certificates", "Profile"], ["builder", "\u{1F4C4}", "Resume Builder", "Profile"], ["resumeai", "\u{1F50D}", "Resume Analyzer", "Profile"], ["readiness", "\u{1F3AF}", "Skill Gap & Readiness", "Growth"], ["careers", "\u{1F9ED}", "Career Paths", "Growth"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Growth"], ["stats", "\u{1F4CA}", "Placement Stats", "Growth"], ["resources", "\u{1F4DA}", "Career Resources", "Growth"], ["notifications", "\u{1F514}", "Notifications", "Account"], ["help", "\u2753", "Help & FAQ", "Account"], ["settings", "\u2699\uFE0F", "Settings", "Account"]], al: { job: "jobs", track: "applications", test: "tests", result: "tests" }, views: V, to: "/portal.html?role=student", sp: "Search jobs", sv: "jobs", pf: "profile", user: ME, unread: () => db.nt.filter((x) => !x.rd).length };
   start(CFG).then(() => {
     initShell(CFG);
     initChat();

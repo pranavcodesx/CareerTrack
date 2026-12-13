@@ -45,7 +45,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=student");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -306,7 +306,7 @@
   var stage = 1;
   function draw(extra = {}) {
     const c = COPY[M], reset = M == "forgot" && stage == 2;
-    const lnk = M == "login" ? ST ? `New here? <a href="register.html">Create an account</a><br>Or <a href="#" id="otp">sign in with a code</a> instead of a password` : "" : M == "register" ? 'Already have an account? <a href="login.html">Sign in</a>' : '<a href="login.html">Back to sign in</a>';
+    const lnk = M == "login" ? ST ? `New here? <a href="register.html">Create an account</a><br>Or <a href="#" id="otp">sign in with a code</a> instead of a password<br><a href="portal.html?role=student">Use the shared portal sign-in</a>` : "" : M == "register" ? '<a href="portal.html?role=student">Sign in to CareerTrack</a>' : '<a href="portal.html?role=student">Back to sign in</a>';
     $("#root").innerHTML = `<div class="au2"><section class="aL"><div class="aTop"><a class="logo" href="${ST ? "index.html" : "#"}">${LOGO.replace("#a995ff", "#1b1650")}<span>Career<b>Track</b></span></a>${ST ? '<a class="back" href="index.html">\u2190 Back to website</a>' : '<span class="back">Admin panel</span>'}</div>
 <div class="aC"><form id="af" class="afm" novalidate><h1>${reset ? "Enter the code" : c.h}</h1><p class="mu">${reset ? "We sent a 6 digit code to your email." : c.p}</p>
 ${M == "register" ? field("Full name", "name", "text", "user", 'autocomplete="name" placeholder="e.g. Swara Narkar"') : ""}

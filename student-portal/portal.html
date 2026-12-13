@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7fc">
+  <meta name="description" content="Sign in to your CareerTrack student, admin or recruiter portal.">
+  <title>Sign in | CareerTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/portal.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="CareerTrack home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 2 12.5 20 22l14-7.5V26h3V13z"/><circle cx="20" cy="29" r="5.5"/><path d="M7 39c3-9 23-9 26 0z"/></svg></span>
+        <span>Career<span class="brand-bold">Track</span></span>
+      </a>
+      <a class="home-link" href="index.html"><span aria-hidden="true">←</span> Back to website</a>
+    </header>
+
+    <section class="layout" aria-labelledby="welcome">
+      <div class="intro">
+        <span class="eyebrow"><i></i> YOUR CAMPUS, YOUR NEXT STEP</span>
+        <h1 id="welcome">One place to move<br>your career <span>forward.</span></h1>
+        <p class="intro-copy">Choose your workspace and sign in. Your CareerTrack tools are ready when you are.</p>
+        <div class="intro-points">
+          <div><span class="point-icon">✓</span><span><b>One secure sign-in</b><small>Access the right portal for your role</small></span></div>
+          <div><span class="point-icon">↗</span><span><b>Everything connected</b><small>Jobs, applications and hiring in sync</small></span></div>
+        </div>
+        <div class="intro-orbit orbit-one"></div><div class="intro-orbit orbit-two"></div>
+        <div class="float-card"><span class="float-icon">✦</span><span><b>Make your next move</b><small>Plan · Apply · Grow</small></span></div>
+      </div>
+
+      <div class="login-panel">
+        <div class="panel-heading">
+          <span class="panel-kicker">WELCOME TO CAREERTRACK</span>
+          <h2>Sign in to continue</h2>
+          <p>Select the portal you want to open.</p>
+        </div>
+
+        <div class="roles" role="group" aria-label="Choose your portal">
+          <button class="role-card selected" type="button" data-role="student" aria-pressed="true">
+            <span class="role-icon student-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+            <span class="role-copy"><b>Student</b><small>Jobs &amp; profile</small></span>
+            <span class="role-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="role-card" type="button" data-role="admin" aria-pressed="false">
+            <span class="role-icon admin-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
+            <span class="role-copy"><b>Admin</b><small>Placement team</small></span>
+            <span class="role-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="role-card" type="button" data-role="recruiter" aria-pressed="false">
+            <span class="role-icon recruiter-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v2h4v-2"/></svg></span>
+            <span class="role-copy"><b>Recruiter</b><small>Hire students</small></span>
+            <span class="role-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+
+        <form id="login-form" novalidate>
+          <label class="field"><span>Email address</span><span class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input name="email" type="email" autocomplete="username" placeholder="you@example.com" required></span></label>
+          <label class="field"><span>Password</span><span class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></span></label>
+          <div class="form-meta"><a href="forgot.html">Forgot password?</a></div>
+          <button class="submit" type="submit"><span>Sign in</span><b aria-hidden="true">→</b></button>
+          <p class="message" id="message" role="alert" hidden></p>
+        </form>
+
+        <div class="extra-links">
+          <span id="signup-copy">New to CareerTrack? <a href="register.html" id="signup-link">Create a student account</a></span>
+          <a href="#" id="more-options">More sign-in options</a>
+        </div>
+        <p class="secure-note"><span aria-hidden="true">◈</span> Your account and portal access are protected.</p>
+      </div>
+    </section>
+    <footer><span>© <span id="year"></span> CareerTrack</span><span>Plan <i>·</i> Apply <i>·</i> Grow</span></footer>
+  </main>
+  <script src="dist/portal.js" defer></script>
+</body>
+</html>

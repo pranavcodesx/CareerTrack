@@ -45,7 +45,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=recruiter");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -290,8 +290,8 @@
   var stage = 1;
   function draw(extra = {}) {
     const c = COPY[M], reset = M == "forgot" && stage == 2;
-    const lnk = M == "login" ? `New company? <a href="register.html">Request access</a><br>Or <a href="#" id="otp">sign in with a code</a> instead of a password` : M == "register" ? 'Already have an account? <a href="login.html">Sign in</a>' : '<a href="login.html">Back to sign in</a>';
-    $("#root").innerHTML = `<div class="au2"><section class="aL"><div class="aTop"><a class="logo" href="${ST ? "index.html" : "#"}">${LOGO.replace("#a995ff", "#1b1650")}<span>Career<b>Track</b></span></a>${ST ? '<a class="back" href="index.html">\u2190 Back to website</a>' : '<span class="back">Recruiter portal</span>'}</div>
+    const lnk = M == "login" ? `New company? <a href="register.html">Request access</a><br>Or <a href="#" id="otp">sign in with a code</a> instead of a password` : M == "register" ? '<a href="../portal.html?role=recruiter">Sign in to CareerTrack</a>' : '<a href="../portal.html?role=recruiter">Back to sign in</a>';
+    $("#root").innerHTML = `<div class="au2"><section class="aL"><div class="aTop"><a class="logo" href="${ST ? "index.html" : "#"}">${LOGO.replace("#a995ff", "#1b1650")}<span>Career<b>Track</b></span></a>${ST ? '<a class="back" href="index.html">\u2190 Back to website</a>' : '<a class="back" href="../portal.html?role=recruiter">Recruiter portal \xB7 Shared sign in</a>'}</div>
 <div class="aC"><form id="af" class="afm" novalidate><h1>${reset ? "Enter the code" : c.h}</h1><p class="mu">${reset ? "We sent a 6 digit code to your email." : c.p}</p>
 ${M == "register" ? field("Full name", "name", "text", "user", 'autocomplete="name" placeholder="e.g. Anita Kulkarni"') + field("Company name", "company", "text", "user", 'placeholder="e.g. Infosys"') + field("Your role", "designation", "text", "user", 'placeholder="e.g. HR Manager"') : ""}
 ${field("Email address", "email", "email", "mail", `autocomplete="email" placeholder="you@example.com" value="${esc(extra.email || "")}" ${reset ? "readonly" : ""}`)}

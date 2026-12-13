@@ -2,7 +2,7 @@ import {$,S,esc,m,PAL,LOGO,media,db,boot,call,ok,job,ini,left,elig,A,offline,app
 import {ME,SEC} from './profile';
 import './types';
 /* Sign-up wizard (steps 2 to 8). Step 1 "Account" is the register page. */
-if(!S.get('studenttok')){location.replace('login.html');throw 0}
+if(!S.get('studenttok')){location.replace('/portal.html?role=student');throw 0}
 const STEPS=[['account','Account'],['personal','Personal'],['education','Education'],['skills','Skills'],['projects','Projects'],['resume','Resume'],['prefs','Preferences'],['review','Review']],ICONS={personal:'🧑‍🎓',education:'🎓',skills:'💡',projects:'🏆',resume:'📄',prefs:'🎯',review:'✅'};
 const stepNo=()=>Math.min(8,Math.max(2,+location.hash.slice(2)||ME().step||2)),go=n=>location.hash='#/'+Math.min(8,n);
 window.WZ={n:k=>STEPS.findIndex(x=>x[0]==k)+2,after:k=>go(window.WZ.n(k))};

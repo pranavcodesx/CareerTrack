@@ -46,7 +46,7 @@
     const j = await r.json().catch(() => ({}));
     if (r.status == 401 && t && !path.startsWith("/auth/")) {
       S.del(ROLE + "tok");
-      location.replace("login.html");
+      location.replace("/portal.html?role=student");
       throw { error: "Session expired" };
     }
     if (!r.ok) throw { ...j, error: j.error || "Something went wrong", status: r.status };
@@ -305,9 +305,9 @@
   var links = NAV.map((l) => `<a href="${l[1]}.html" class="${l[0] == page ? "on" : ""}">${l[2]}</a>`).join("");
   $("#hdr").innerHTML = `<div class="ann"><div class="wrap" id="ann"><span class="msg on">\u{1F393} Campus placement season is live <a href="placements.html">See all openings</a></span></div></div>
 <header class="nav"><div class="wrap"><a class="logo" href="index.html" aria-label="CareerTrack home">${logo}<span>Career<b>Track</b></span></a>
-<nav class="links" id="lk" aria-label="Main"><span class="ind" id="ind"></span>${links}<a class="mm" href="${loggedIn ? "app.html#/dashboard" : "login.html"}">${loggedIn ? "My dashboard" : "Login / Register"}</a></nav>
-<div class="auth">${loggedIn ? '<a class="btn fill hm" href="app.html#/dashboard">My dashboard</a>' : '<a class="btn hm" href="login.html">Login</a><a class="btn fill hm" href="register.html">Get started</a>'}<button class="burger" id="bg" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="lk">\u2630</button></div></div></header><button class="menu-backdrop" type="button" aria-label="Close menu" tabindex="-1"></button>`;
-  $("#ftr").innerHTML = `<div class="wrap"><div class="fg"><div><a class="logo" href="index.html">${LOGO}<span>Career<b>Track</b></span></a><p>Student Career &amp; Placement Management System. Plan, apply and grow.</p></div><div><h5>Explore</h5>${links}</div><div><h5>Student portal</h5><a href="login.html">Login</a><a href="register.html">Create account</a><a href="forgot.html">Forgot password</a></div><div><h5>Contact</h5><a href="mailto:support@careertrack.com">support@careertrack.com</a><a href="tel:+919876543210">+91 98765 43210</a><a href="contact.html">Gharda Institute, Khed, Maharashtra</a></div></div><div class="cp"><span>\xA9 ${(/* @__PURE__ */ new Date()).getFullYear()} CareerTrack. All rights reserved.</span><span>Plan \xB7 Apply \xB7 Grow</span></div></div>`;
+<nav class="links" id="lk" aria-label="Main"><span class="ind" id="ind"></span>${links}<a class="mm" href="${loggedIn ? "app.html#/dashboard" : "portal.html?role=student"}">${loggedIn ? "My dashboard" : "Login / Register"}</a></nav>
+<div class="auth">${loggedIn ? '<a class="btn fill hm" href="app.html#/dashboard">My dashboard</a>' : '<a class="btn hm" href="portal.html?role=student">Login</a><a class="btn fill hm" href="register.html">Get started</a>'}<button class="burger" id="bg" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="lk">\u2630</button></div></div></header><button class="menu-backdrop" type="button" aria-label="Close menu" tabindex="-1"></button>`;
+  $("#ftr").innerHTML = `<div class="wrap"><div class="fg"><div><a class="logo" href="index.html">${LOGO}<span>Career<b>Track</b></span></a><p>Student Career &amp; Placement Management System. Plan, apply and grow.</p></div><div><h5>Explore</h5>${links}</div><div><h5>Portals</h5><a href="portal.html">Sign in to CareerTrack</a><a href="register.html">Create student account</a><a href="forgot.html">Forgot password</a></div><div><h5>Contact</h5><a href="mailto:support@careertrack.com">support@careertrack.com</a><a href="tel:+919876543210">+91 98765 43210</a><a href="contact.html">Gharda Institute, Khed, Maharashtra</a></div></div><div class="cp"><span>\xA9 ${(/* @__PURE__ */ new Date()).getFullYear()} CareerTrack. All rights reserved.</span><span>Plan \xB7 Apply \xB7 Grow</span></div></div>`;
   var hdr = $("#hdr");
   var lk = $("#lk");
   var bg = $("#bg");
@@ -488,7 +488,7 @@
     });
   };
   var wj = (j) => {
-    const c = O.cos.find((x) => x.id == j.c), r = left(j.dl), href = loggedIn ? `app.html#/job/${j.id}` : `login.html?next=${encodeURIComponent("app.html#/job/" + j.id)}`;
+    const c = O.cos.find((x) => x.id == j.c), r = left(j.dl), href = loggedIn ? `app.html#/job/${j.id}` : `portal.html?role=student&next=${encodeURIComponent("app.html#/job/" + j.id)}`;
     return `<article class="job card" data-rv><div class="co">${companyMark(c)}</div><div><h4>${esc(j.t)}</h4><small>${esc(c ? c.n : "")} \xB7 ${esc(j.l)}</small></div><span class="dlp ${r > 7 ? "ok" : ""}">${r <= 0 ? "Last day" : r <= 7 ? plural(r, "day") + " left" : "Closes " + fd(j.dl)}</span><div class="sk2">${j.sk.map((k) => `<span>${esc(k)}</span>`).join("")}</div><p class="meta">\u{1F4B0} ${esc(j.pk)} &nbsp;\xB7&nbsp; \u{1F3F7} ${esc(j.cat)}</p><a class="btn fill sm" href="${href}">${loggedIn ? "View and apply" : "Login to apply"}</a></article>`;
   };
   var open = () => O.jobs.filter((j) => left(j.dl) >= 0).sort((a, b) => left(a.dl) - left(b.dl));
