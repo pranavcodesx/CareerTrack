@@ -92,7 +92,9 @@
         message.hidden = false;
         return;
       }
-      localStorage.setItem(`ct_${role}tok`, JSON.stringify(result.token));
+      const tokenKey = `ct_${role}tok`;
+      sessionStorage.setItem(tokenKey, JSON.stringify(result.token));
+      localStorage.removeItem(tokenKey);
       const destination = role === "student" && result.onboarded && studentNext ? `/${studentNext}` : role === "student" && !result.onboarded ? "/onboarding.html#/2" : ROLE_PATHS[role];
       location.assign(destination);
     } catch {

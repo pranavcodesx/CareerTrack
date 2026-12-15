@@ -3,21 +3,27 @@
   // src/core.ts
   var $ = (s, r = document) => r.querySelector(s);
   var $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  var TOKEN_KEYS = /* @__PURE__ */ new Set(["studenttok", "admintok", "recruitertok"]);
   var S = { get(k, d) {
     try {
-      const v = localStorage.getItem("ct_" + k);
+      const v = (TOKEN_KEYS.has(k) ? sessionStorage : localStorage).getItem("ct_" + k);
       return v ? JSON.parse(v) : d;
     } catch {
       return d;
     }
   }, set(k, v) {
     try {
-      localStorage.setItem("ct_" + k, JSON.stringify(v));
+      const key = "ct_" + k;
+      if (TOKEN_KEYS.has(k)) {
+        sessionStorage.setItem(key, JSON.stringify(v));
+        localStorage.removeItem(key);
+      } else localStorage.setItem(key, JSON.stringify(v));
     } catch {
     }
   }, del(k) {
     try {
       localStorage.removeItem("ct_" + k);
+      if (TOKEN_KEYS.has(k)) sessionStorage.removeItem("ct_" + k);
     } catch {
     }
   } };
@@ -265,7 +271,10 @@
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".ad-select-trigger,.ad-select-menu")) closeSelects();
   });
-  window.addEventListener("scroll", () => closeSelects(), true);
+  window.addEventListener("scroll", (event) => {
+    if (event.target instanceof Element && event.target.closest(".ad-select-menu")) return;
+    closeSelects();
+  }, true);
   window.addEventListener("resize", () => closeSelects());
   document.addEventListener("change", (event) => {
     const select = event.target;
