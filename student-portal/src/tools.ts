@@ -167,15 +167,19 @@ export function renderReadiness() {
     <div class="rd-hero-b"><h2>Hi ${esc(s.n.split(' ')[0])}, you are ${r.score >= 80 ? 'ready to apply widely' : r.score >= 60 ? 'close to placement ready' : 'building your base'}.</h2>
     <p class="mu">You are eligible for <b>${r.eligible}</b> of <b>${r.total}</b> open jobs. Work on the items below to unlock more.</p>
     <div class="rd-bars">${m(r.f, x => `<div class="rd-bar"><div><span>${x.l}</span><b>${x.v}%</b></div><i><u style="width:${x.v}%"></u></i></div>`)}</div></div></section>
-  <section class="pn" id="rd-pred"><div class="xp-skel tall"></div></section>
-  <section class="pn" id="rd-market"><div class="xp-skel tall"></div></section>
-  <div class="xp-split two">
-    <section class="pn"><h3>Your next best actions</h3>${todo.length ? `<ol class="rd-todo">${m(todo, x => `<li><div><b>${x.tip}</b><small>${x.l} · ${x.v}% done · worth ${x.w}% of your score</small></div><a class="btn sm" href="${x.href}">Go</a></li>`)}</ol>` : '<p class="mu">Everything is in great shape. Keep applying and check the calendar for drives.</p>'}</section>
-    <section class="pn"><h3>Skills the market wants from you</h3><div id="rd-gap" class="rd-gap"><div class="xp-skel"></div><div class="xp-skel"></div><div class="xp-skel"></div></div></section>
+  <div class="rd-insights">
+    <section class="pn" id="rd-pred"><div class="xp-skel tall"></div></section>
+    <section class="pn" id="rd-market"><div class="xp-skel tall"></div></section>
   </div>
-  <div class="xp-split two">
-    <section class="pn"><h3>Your in-demand skills</h3>${str.length ? `<div class="rd-str">${m(str, ([k, n]) => `<span><b>${esc(k)}</b>${n} job${n > 1 ? 's' : ''}</span>`)}</div>` : '<p class="mu">Add skills to your profile to see how many open jobs ask for them.</p>'}</section>
-    <section class="pn"><h3>Best-fit open jobs</h3>${fit.length ? `<div class="rd-fit">${m(fit, ({j, e}) => `<a href="#/job/${j.id}">${logo(co(j.c))}<div><b>${esc(j.t)}</b><small>${esc(co(j.c)?.n || '')} · ${esc(j.pk)}</small>${e.miss.length ? `<small class="rd-miss">Missing: ${e.miss.slice(0, 3).map(esc).join(', ')}</small>` : '<small class="rd-ok">You have every listed skill</small>'}</div><span class="rd-pct ${e.ok ? 'ok' : ''}">${e.m}%</span></a>`)}</div>` : '<p class="mu">No open jobs to compare right now.</p>'}</section>
+  <div class="rd-board">
+    <div class="rd-board-col">
+      <section class="pn"><h3>Your next best actions</h3>${todo.length ? `<ol class="rd-todo">${m(todo, x => `<li><div><b>${x.tip}</b><small>${x.l} · ${x.v}% done · worth ${x.w}% of your score</small></div><a class="btn sm" href="${x.href}">Go</a></li>`)}</ol>` : '<p class="mu">Everything is in great shape. Keep applying and check the calendar for drives.</p>'}</section>
+      <section class="pn"><h3>Best-fit open jobs</h3>${fit.length ? `<div class="rd-fit">${m(fit, ({j, e}) => `<a href="#/job/${j.id}">${logo(co(j.c))}<div><b>${esc(j.t)}</b><small>${esc(co(j.c)?.n || '')} · ${esc(j.pk)}</small>${e.miss.length ? `<small class="rd-miss">Missing: ${e.miss.slice(0, 3).map(esc).join(', ')}</small>` : '<small class="rd-ok">You have every listed skill</small>'}</div><span class="rd-pct ${e.ok ? 'ok' : ''}">${e.m}%</span></a>`)}</div>` : '<p class="mu">No open jobs to compare right now.</p>'}</section>
+    </div>
+    <div class="rd-board-col">
+      <section class="pn"><h3>Skills the market wants from you</h3><div id="rd-gap" class="rd-gap"><div class="xp-skel"></div><div class="xp-skel"></div><div class="xp-skel"></div></div></section>
+      <section class="pn"><h3>Your in-demand skills</h3>${str.length ? `<div class="rd-str">${m(str, ([k, n]) => `<span><b>${esc(k)}</b>${n} job${n > 1 ? 's' : ''}</span>`)}</div>` : '<p class="mu">Add skills to your profile to see how many open jobs ask for them.</p>'}</section>
+    </div>
   </div></div>`;
 }
 

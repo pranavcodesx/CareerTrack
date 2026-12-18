@@ -686,49 +686,6 @@
     if (FV.tab === "pending") download("students-yet-to-be-placed.csv", [["Name", "Email", "Phone", "Department", "Percentage", "Applications"], ...db.st.filter((s) => s.ob && !pl.has(s.id)).map((s) => [s.n, s.e, s.ph, s.d, s.pct, db.apps.filter((a) => a.s == s.id).length])]);
     else download("placed-students.csv", [["Name", "Email", "Department", "Company", "Role", "Package", "Selected on"], ...offers().map((o) => [o.s.n, o.s.e, o.s.d, o.company, o.role, o.pk, fd(o.at)])]);
   };
-  var CATS2 = [
-    ["Drives", "flag", (t) => /^Drive /.test(t) || /registered for/.test(t)],
-    ["Interviews", "users", (t) => /(scheduled|rescheduled|cancelled) for/.test(t)],
-    ["Applications", "cal", (t) => /^New application|withdrew|application/i.test(t)],
-    ["Jobs", "build", (t) => /^Job posted|^Notified/.test(t)],
-    ["Students", "users", (t) => /^New student/.test(t)],
-    ["Resources", "cal", (t) => /^Career resource/.test(t)],
-    ["Messages", "search", (t) => /^Contact message/.test(t)]
-  ];
-  var catOf = (t) => (CATS2.find((c) => c[2](t)) || ["Other"])[0];
-  var logItems = [];
-  function logList() {
-    const q = (FV.q || "").toLowerCase().trim(), c = FV.cat || "";
-    const list2 = logItems.filter((x) => (!c || catOf(x.t) === c) && (!q || x.t.toLowerCase().includes(q)));
-    if (!list2.length) return empty2("No activity found", "Try another category or search term.", I.trend);
-    const groups = /* @__PURE__ */ new Map();
-    list2.forEach((x) => {
-      const k = dayKey(x.tm);
-      groups.set(k, [...groups.get(k) || [], x]);
-    });
-    return [...groups].map(([k, items]) => `<section class="xa-day"><h3>${esc(dayLabel(k))}<small>${items.length}</small></h3><div class="xa-log">${m(items, (x) => `<div class="xa-ev"><i class="c-${catOf(x.t).toLowerCase()}">${svg(I[(CATS2.find((z) => z[0] === catOf(x.t)) || [0, "trend"])[1]] || I.trend)}</i><div><p>${esc(x.t)}</p><small>${esc(catOf(x.t))} \xB7 ${new Date(x.tm).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</small></div></div>`)}</div></section>`).join("");
-  }
-  function renderActivity() {
-    FV.cat = "";
-    ui.LF = logList;
-    logItems = db.na.slice().sort((a, b) => b.tm - a.tm);
-    queueMicrotask(async () => {
-      try {
-        const d = await api("GET", "/admin/activity");
-        logItems = d.items;
-        const box = $("#lst");
-        if (box) box.innerHTML = logList();
-        const n = $("#al-count");
-        if (n) n.textContent = String(logItems.length);
-      } catch {
-      }
-    });
-    return `<div class="xa-page">${head("Activity Log", "A record of everything that happens on the portal", `<button class="btn" data-a="logCsv">${svg(I.dl)}Export CSV</button>`)}
-  <div class="xa-bar"><div class="xa-search">${svg(I.search)}<input class="fl" name="q" type="search" placeholder="Search the log" aria-label="Search the log"></div><span class="mu"><b id="al-count">${logItems.length}</b> entries</span></div>
-  <div class="xa-seg wrap" role="group" aria-label="Category"><button class="fl on" data-n="cat" data-v="" type="button">All</button>${m(["Applications", "Interviews", "Drives", "Jobs", "Students", "Resources", "Messages", "Other"], (c) => `<button class="fl" data-n="cat" data-v="${c}" type="button">${c}</button>`)}</div>
-  <div id="lst">${logList()}</div></div>`;
-  }
-  A.logCsv = () => download("activity-log.csv", [["Date", "Category", "Activity"], ...logItems.map((x) => [new Date(x.tm).toLocaleString("en-IN"), catOf(x.t), x.t])]);
 
   // src/shell.ts
   var SHELL = {
@@ -1199,17 +1156,19 @@
       return `${COL[i]} ${from.toFixed(1)}% ${acc.toFixed(1)}%`;
     }).join(",");
     const eng = d.engagement;
+    const attention = `<section class="xa-panel"><h3>Students who need attention <small class="mu">(${d.risk_total} with a low placement outlook)</small></h3>${d.at_risk.length ? `<div class="xa-tw"><table class="xa-t"><thead><tr><th>Student</th><th>Department</th><th>Outlook</th><th>Applications</th><th>Weakest areas</th><th>Suggested help</th><th></th></tr></thead><tbody>${m(d.at_risk, (r) => `<tr><td data-l="Student"><a href="#/student/${r.id}"><b>${esc(r.n)}</b></a></td><td data-l="Department">${esc(r.d)}</td><td data-l="Outlook"><span class="an-p ${r.p < 20 ? "r" : "o"}">${r.p}%</span></td><td data-l="Applications">${r.apps}</td><td data-l="Weakest areas">${esc(r.why.join(", ") || "-")}</td><td data-l="Suggested help">${esc(r.advice || "-")}</td><td><a class="btn sm" href="#/student/${r.id}">View</a></td></tr>`)}</tbody></table></div>` : '<p class="mu">Every unplaced student currently has a reasonable outlook.</p>'}
+    <p class="mu an-sub">Outlook comes from a model that ${d.model === "trained" ? "learns from your own placement results" : "uses a standard formula until enough students are placed"}. Treat it as a guide for who to help first.</p></section>`;
     return `<div class="xa-stats five">${stat(I2.users, `${k.placed}/${k.students}`, "Students placed", "g")}${stat(I2.trend, k.rate + "%", "Placement rate", "p")}${stat(I2.star, k.avg_pkg ? k.avg_pkg + " LPA" : "-", "Average package", "b")}${stat(I2.build, k.recruiters, "Recruiters hired", "o")}${stat(I2.clock, k.time_to_offer !== null ? k.time_to_offer + " days" : "-", "Median time to offer", "p")}</div>
   <section class="xa-panel"><h3>${svg(I2.bolt)} Insights</h3><div class="an-ins">${m(d.insights, (i) => `<div class="${i.t}">${svg(i.t === "good" ? I2.check : i.t === "warn" ? I2.alert : I2.bolt)}<span>${esc(i.x)}</span></div>`)}</div></section>
   <div class="an-two"><section class="xa-panel"><h3>Hiring funnel</h3><div class="an-funnel">${m(d.funnel, (f) => `<div><span>${f.stage}</span><u><s style="width:${f.of_first}%"></s></u><b>${f.n}</b><em>${f.stage === "Applied" ? "" : f.of_prev + "% of previous"}</em></div>`)}</div><p class="mu an-sub">Rejected: ${d.rejected} \xB7 Closed: ${d.closed}</p></section>
     <section class="xa-panel"><h3>Applications and offers (12 months)</h3><div class="an-trend">${m(d.trend, (t) => `<div><div class="bars"><u class="a" style="height:${Math.max(2, Math.round(t.apps / maxT * 100))}%" title="${t.apps} applications"></u><u class="o" style="height:${Math.max(2, Math.round(t.offers / maxT * 100))}%" title="${t.offers} offers"></u></div><span>${t.m}</span></div>`)}</div><div class="an-key"><span><i class="a"></i>Applications</span><span><i class="o"></i>Offers</span></div></section></div>
   <section class="xa-panel"><h3>Department performance</h3><div class="xa-tw"><table class="xa-t"><thead><tr><th>Department</th><th>Students</th><th>Applied</th><th>Placed</th><th>Placement rate</th><th>Avg marks</th><th>Avg package</th></tr></thead><tbody>${m(d.depts, (x) => `<tr><td data-l="Department"><b>${esc(x.d)}</b></td><td data-l="Students">${x.students}</td><td data-l="Applied">${x.applied}</td><td data-l="Placed">${x.placed}</td><td data-l="Placement rate"><div class="an-rate"><u><s style="width:${x.rate}%"></s></u><b>${x.rate}%</b></div></td><td data-l="Avg marks">${x.avg_pct}%</td><td data-l="Avg package">${x.avg_pkg ? x.avg_pkg + " LPA" : "-"}</td></tr>`)}</tbody></table></div></section>
+  ${attention}
   <div class="an-two"><section class="xa-panel"><h3>Top recruiters</h3>${d.companies.length ? `<div class="xa-tw"><table class="xa-t"><thead><tr><th>Company</th><th>Applications</th><th>Interviewed</th><th>Offers</th><th>Offer rate</th></tr></thead><tbody>${m(d.companies.slice(0, 6), (c) => `<tr><td data-l="Company"><b>${esc(c.n)}</b></td><td data-l="Applications">${c.apps}</td><td data-l="Interviewed">${c.interviewed}</td><td data-l="Offers">${c.offers}</td><td data-l="Offer rate">${c.rate}%</td></tr>`)}</tbody></table></div>` : '<p class="mu">No applications yet.</p>'}</section>
     <section class="xa-panel"><h3>Package distribution</h3>${k.placed ? `<div class="st-donut an-donut"><div class="ring" style="background:conic-gradient(${stops})"><div><b>${k.placed}</b><small>placed</small></div></div><ul>${m(d.dist, (x, i) => `<li><i style="background:${COL[i]}"></i><span>${esc(x.l)}</span><b>${x.n}</b></li>`)}</ul></div>` : '<p class="mu">No placements yet.</p>'}</section></div>
   <div class="an-two"><section class="xa-panel"><h3>Skills: demand vs supply</h3><p class="mu">Jobs that ask for a skill, against students who have it.</p><div class="an-skills">${m(d.skills, (s) => `<div><span>${esc(s.skill)}</span><i><u class="d" style="width:${Math.min(100, s.demand / Math.max(1, d.skills[0].demand) * 100)}%"></u></i><i><u class="s ${s.supply < 40 ? "low" : ""}" style="width:${s.supply}%"></u></i><em>${s.demand} jobs \xB7 ${s.supply}% students</em></div>`)}</div></section>
     <section class="xa-panel"><h3>Engagement</h3><div class="an-eng"><div><b>${eng.students ? Math.round(eng.resume / eng.students * 100) : 0}%</b><small>have a resume</small></div><div><b>${eng.students ? Math.round((eng.students - eng.never_applied) / eng.students * 100) : 0}%</b><small>have applied to a job</small></div><div><b>${eng.students ? Math.round(eng.tested / eng.students * 100) : 0}%</b><small>took an aptitude test</small></div><div><b>${eng.avg_test === null ? "-" : eng.avg_test + "%"}</b><small>average test score</small></div></div></section></div>
-  <section class="xa-panel"><h3>Students who need attention <small class="mu">(${d.risk_total} with a low placement outlook)</small></h3>${d.at_risk.length ? `<div class="xa-tw"><table class="xa-t"><thead><tr><th>Student</th><th>Department</th><th>Outlook</th><th>Applications</th><th>Weakest areas</th><th>Suggested help</th><th></th></tr></thead><tbody>${m(d.at_risk, (r) => `<tr><td data-l="Student"><a href="#/student/${r.id}"><b>${esc(r.n)}</b></a></td><td data-l="Department">${esc(r.d)}</td><td data-l="Outlook"><span class="an-p ${r.p < 20 ? "r" : "o"}">${r.p}%</span></td><td data-l="Applications">${r.apps}</td><td data-l="Weakest areas">${esc(r.why.join(", ") || "-")}</td><td data-l="Suggested help">${esc(r.advice || "-")}</td><td><a class="btn sm" href="#/student/${r.id}">View</a></td></tr>`)}</tbody></table></div>` : '<p class="mu">Every unplaced student currently has a reasonable outlook.</p>'}
-    <p class="mu an-sub">Outlook comes from a model that ${d.model === "trained" ? "learns from your own placement results" : "uses a standard formula until enough students are placed"}. Treat it as a guide for who to help first.</p></section>`;
+  `;
   }
   function renderAnalytics() {
     queueMicrotask(async () => {
@@ -1220,7 +1179,7 @@
         if ($("#an-body")) $("#an-body").innerHTML = fail(e);
       }
     });
-    return `<div class="xa-page">${head("Analytics", "Hiring funnel, department and company performance, skill gaps and students who need help", `<button class="btn" data-a="anCsv">${svg(I2.dl)}Export report</button>`)}<div id="an-body" class="xa-page">${loading(4)}</div></div>`;
+    return `<div class="xa-page">${head("Analytics", "Explore placement trends, funnel drop-offs, skill gaps and student support needs to decide where to act", `<button class="btn" data-a="anCsv">${svg(I2.dl)}Export insights</button>`)}<div id="an-body" class="xa-page">${loading(4)}</div></div>`;
   }
   A.anCsv = () => {
     if (!an) return;
@@ -1502,6 +1461,952 @@ ${r.file ? `<label class="rm-remove-file"><input type="checkbox" name="removeFil
     }
   });
 
+  // node_modules/fflate/esm/browser.js
+  var u8 = Uint8Array;
+  var u16 = Uint16Array;
+  var i32 = Int32Array;
+  var fleb = new u8([
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    0,
+    /* unused */
+    0,
+    0,
+    /* impossible */
+    0
+  ]);
+  var fdeb = new u8([
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    9,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    13,
+    13,
+    /* unused */
+    0,
+    0
+  ]);
+  var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+  var freb = function(eb, start2) {
+    var b = new u16(31);
+    for (var i = 0; i < 31; ++i) {
+      b[i] = start2 += 1 << eb[i - 1];
+    }
+    var r = new i32(b[30]);
+    for (var i = 1; i < 30; ++i) {
+      for (var j = b[i]; j < b[i + 1]; ++j) {
+        r[j] = j - b[i] << 5 | i;
+      }
+    }
+    return { b, r };
+  };
+  var _a = freb(fleb, 2);
+  var fl = _a.b;
+  var revfl = _a.r;
+  fl[28] = 258, revfl[258] = 28;
+  var _b = freb(fdeb, 0);
+  var fd2 = _b.b;
+  var revfd = _b.r;
+  var rev = new u16(32768);
+  for (i = 0; i < 32768; ++i) {
+    x = (i & 43690) >> 1 | (i & 21845) << 1;
+    x = (x & 52428) >> 2 | (x & 13107) << 2;
+    x = (x & 61680) >> 4 | (x & 3855) << 4;
+    rev[i] = ((x & 65280) >> 8 | (x & 255) << 8) >> 1;
+  }
+  var x;
+  var i;
+  var hMap = function(cd, mb, r) {
+    var s = cd.length;
+    var i = 0;
+    var l = new u16(mb);
+    for (; i < s; ++i) {
+      if (cd[i])
+        ++l[cd[i] - 1];
+    }
+    var le = new u16(mb);
+    for (i = 1; i < mb; ++i) {
+      le[i] = le[i - 1] + l[i - 1] << 1;
+    }
+    var co2;
+    if (r) {
+      co2 = new u16(1 << mb);
+      var rvb = 15 - mb;
+      for (i = 0; i < s; ++i) {
+        if (cd[i]) {
+          var sv = i << 4 | cd[i];
+          var r_1 = mb - cd[i];
+          var v = le[cd[i] - 1]++ << r_1;
+          for (var m2 = v | (1 << r_1) - 1; v <= m2; ++v) {
+            co2[rev[v] >> rvb] = sv;
+          }
+        }
+      }
+    } else {
+      co2 = new u16(s);
+      for (i = 0; i < s; ++i) {
+        if (cd[i]) {
+          co2[i] = rev[le[cd[i] - 1]++] >> 15 - cd[i];
+        }
+      }
+    }
+    return co2;
+  };
+  var flt = new u8(288);
+  for (i = 0; i < 144; ++i)
+    flt[i] = 8;
+  var i;
+  for (i = 144; i < 256; ++i)
+    flt[i] = 9;
+  var i;
+  for (i = 256; i < 280; ++i)
+    flt[i] = 7;
+  var i;
+  for (i = 280; i < 288; ++i)
+    flt[i] = 8;
+  var i;
+  var fdt = new u8(32);
+  for (i = 0; i < 32; ++i)
+    fdt[i] = 5;
+  var i;
+  var flm = /* @__PURE__ */ hMap(flt, 9, 0);
+  var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+  var shft = function(p) {
+    return (p + 7) / 8 | 0;
+  };
+  var slc = function(v, s, e) {
+    if (s == null || s < 0)
+      s = 0;
+    if (e == null || e > v.length)
+      e = v.length;
+    return new u8(v.subarray(s, e));
+  };
+  var ec = [
+    "unexpected EOF",
+    "invalid block type",
+    "invalid length/literal",
+    "invalid distance",
+    "stream finished",
+    "no stream handler",
+    ,
+    // determined by compression function
+    "no callback",
+    "invalid UTF-8 data",
+    "invalid extra field",
+    "date not in range 1980-2099",
+    "filename too long",
+    "stream finishing",
+    "invalid zip data",
+    // determined by unknown compression method
+    "comment too long"
+  ];
+  var err = function(ind, msg, nt) {
+    var e = new Error(msg || ec[ind]);
+    e.code = ind;
+    if (Error.captureStackTrace)
+      Error.captureStackTrace(e, err);
+    if (!nt)
+      throw e;
+    return e;
+  };
+  var wbits = function(d, p, v) {
+    v <<= p & 7;
+    var o = p / 8 | 0;
+    d[o] |= v;
+    d[o + 1] |= v >> 8;
+  };
+  var wbits16 = function(d, p, v) {
+    v <<= p & 7;
+    var o = p / 8 | 0;
+    d[o] |= v;
+    d[o + 1] |= v >> 8;
+    d[o + 2] |= v >> 16;
+  };
+  var hTree = function(d, mb) {
+    var t = [];
+    for (var i = 0; i < d.length; ++i) {
+      if (d[i])
+        t.push({ s: i, f: d[i] });
+    }
+    var s = t.length;
+    var t2 = t.slice();
+    if (s <= 1) {
+      var c = s && t[0].s;
+      var v = new u8(c + 1);
+      v[c] = 1;
+      return { t: v, l: 1 };
+    }
+    t.sort(function(a, b) {
+      return a.f - b.f;
+    });
+    t.push({ s: -1, f: 25001 });
+    var l = t[0], r = t[1], i0 = 0, i1 = 1, i2 = 2;
+    t[0] = { s: -1, f: l.f + r.f, l, r };
+    while (i1 != s - 1) {
+      l = t[t[i0].f < t[i2].f ? i0++ : i2++];
+      r = t[i0 != i1 && t[i0].f < t[i2].f ? i0++ : i2++];
+      t[i1++] = { s: -1, f: l.f + r.f, l, r };
+    }
+    var maxSym = t2[0].s;
+    for (var i = 1; i < s; ++i) {
+      if (t2[i].s > maxSym)
+        maxSym = t2[i].s;
+    }
+    var tr = new u16(maxSym + 1);
+    var mbt = ln(t[i1 - 1], tr, 0);
+    if (mbt > mb) {
+      var i = 0, dt = 0;
+      var lft = mbt - mb, cst = 1 << lft;
+      t2.sort(function(a, b) {
+        return tr[b.s] - tr[a.s] || a.f - b.f;
+      });
+      for (; i < s; ++i) {
+        var i2_1 = t2[i].s;
+        if (tr[i2_1] > mb) {
+          dt += cst - (1 << mbt - tr[i2_1]);
+          tr[i2_1] = mb;
+        } else
+          break;
+      }
+      dt >>= lft;
+      while (dt > 0) {
+        var i2_2 = t2[i].s;
+        if (tr[i2_2] < mb)
+          dt -= 1 << mb - tr[i2_2]++ - 1;
+        else
+          ++i;
+      }
+      for (; i >= 0 && dt; --i) {
+        var i2_3 = t2[i].s;
+        if (tr[i2_3] == mb) {
+          --tr[i2_3];
+          ++dt;
+        }
+      }
+      mbt = mb;
+    }
+    return { t: new u8(tr), l: mbt };
+  };
+  var ln = function(n, l, d) {
+    return n.s == -1 ? Math.max(ln(n.l, l, d + 1), ln(n.r, l, d + 1)) : l[n.s] = d;
+  };
+  var lc = function(c) {
+    var s = c.length;
+    while (s && !c[--s])
+      ;
+    var cl2 = new u16(++s);
+    var cli = 0, cln = c[0], cls = 1;
+    var w = function(v) {
+      cl2[cli++] = v;
+    };
+    for (var i = 1; i <= s; ++i) {
+      if (c[i] == cln && i != s)
+        ++cls;
+      else {
+        if (!cln && cls > 2) {
+          for (; cls > 138; cls -= 138)
+            w(32754);
+          if (cls > 2) {
+            w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+            cls = 0;
+          }
+        } else if (cls > 3) {
+          w(cln), --cls;
+          for (; cls > 6; cls -= 6)
+            w(8304);
+          if (cls > 2)
+            w(cls - 3 << 5 | 8208), cls = 0;
+        }
+        while (cls--)
+          w(cln);
+        cls = 1;
+        cln = c[i];
+      }
+    }
+    return { c: cl2.subarray(0, cli), n: s };
+  };
+  var clen = function(cf, cl2) {
+    var l = 0;
+    for (var i = 0; i < cl2.length; ++i)
+      l += cf[i] * cl2[i];
+    return l;
+  };
+  var wfblk = function(out, pos, dat) {
+    var s = dat.length;
+    var o = shft(pos + 2);
+    out[o] = s;
+    out[o + 1] = s >> 8;
+    out[o + 2] = out[o] ^ 255;
+    out[o + 3] = out[o + 1] ^ 255;
+    for (var i = 0; i < s; ++i)
+      out[o + i + 4] = dat[i];
+    return (o + 4 + s) * 8;
+  };
+  var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
+    wbits(out, p++, final);
+    ++lf[256];
+    var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+    var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+    var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+    var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+    var lcfreq = new u16(19);
+    for (var i = 0; i < lclt.length; ++i)
+      ++lcfreq[lclt[i] & 31];
+    for (var i = 0; i < lcdt.length; ++i)
+      ++lcfreq[lcdt[i] & 31];
+    var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+    var nlcc = 19;
+    for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+      ;
+    var flen = bl + 5 << 3;
+    var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+    var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+    if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+      return wfblk(out, p, dat.subarray(bs, bs + bl));
+    var lm, ll, dm, dl;
+    wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+    if (dtlen < ftlen) {
+      lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+      var llm = hMap(lct, mlcb, 0);
+      wbits(out, p, nlc - 257);
+      wbits(out, p + 5, ndc - 1);
+      wbits(out, p + 10, nlcc - 4);
+      p += 14;
+      for (var i = 0; i < nlcc; ++i)
+        wbits(out, p + 3 * i, lct[clim[i]]);
+      p += 3 * nlcc;
+      var lcts = [lclt, lcdt];
+      for (var it = 0; it < 2; ++it) {
+        var clct = lcts[it];
+        for (var i = 0; i < clct.length; ++i) {
+          var len = clct[i] & 31;
+          wbits(out, p, llm[len]), p += lct[len];
+          if (len > 15)
+            wbits(out, p, clct[i] >> 5 & 127), p += clct[i] >> 12;
+        }
+      }
+    } else {
+      lm = flm, ll = flt, dm = fdm, dl = fdt;
+    }
+    for (var i = 0; i < li; ++i) {
+      var sym = syms[i];
+      if (sym > 255) {
+        var len = sym >> 18 & 31;
+        wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+        if (len > 7)
+          wbits(out, p, sym >> 23 & 31), p += fleb[len];
+        var dst = sym & 31;
+        wbits16(out, p, dm[dst]), p += dl[dst];
+        if (dst > 3)
+          wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+      } else {
+        wbits16(out, p, lm[sym]), p += ll[sym];
+      }
+    }
+    wbits16(out, p, lm[256]);
+    return p + ll[256];
+  };
+  var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+  var et = /* @__PURE__ */ new u8(0);
+  var dflt = function(dat, lvl, plvl, pre, post, st) {
+    var s = st.z == null ? dat.length : st.z;
+    var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+    var w = o.subarray(pre, o.length - post);
+    var lst = st.l;
+    var pos = (st.r || 0) & 7, wi = st.w || 0;
+    if (lvl) {
+      if (pos)
+        w[0] = st.r >> 3;
+      var opt = deo[lvl - 1];
+      var n = opt >> 13, c = opt & 8191;
+      var msk_1 = (1 << plvl) - 1;
+      var prev = st.p || new u16(32768), head2 = st.h || new u16(msk_1 + 1);
+      var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+      var hsh = function(i2) {
+        return (dat[i2] ^ dat[i2 + 1] << bs1_1 ^ dat[i2 + 2] << bs2_1) & msk_1;
+      };
+      var syms = new i32(25e3);
+      var lf = new u16(288), df = new u16(32);
+      var lc_1 = 0, eb = 0, i = st.i || 0, li = 0, bs = wi;
+      for (; i + 2 < s; ++i) {
+        var hv = hsh(i);
+        var imod = i & 32767, pimod = head2[hv];
+        prev[imod] = pimod;
+        head2[hv] = imod;
+        if (wi <= i) {
+          var rem = s - i;
+          if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
+            pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i - bs, pos);
+            li = lc_1 = eb = 0, bs = i;
+            for (var j = 0; j < 286; ++j)
+              lf[j] = 0;
+            for (var j = 0; j < 30; ++j)
+              df[j] = 0;
+          }
+          var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
+          if (rem > 2 && hv == hsh(i - dif)) {
+            var maxn = Math.min(n, rem) - 1;
+            var maxd = Math.min(32767, i);
+            var ml = Math.min(258, rem);
+            while (dif <= maxd && --ch_1 && imod != pimod) {
+              if (dat[i + l] == dat[i + l - dif]) {
+                var nl = 0;
+                for (; nl < ml && dat[i + nl] == dat[i + nl - dif]; ++nl)
+                  ;
+                if (nl > l) {
+                  l = nl, d = dif;
+                  if (nl > maxn)
+                    break;
+                  var mmd = Math.min(dif, nl - 2);
+                  var md = 0;
+                  for (var j = 0; j < mmd; ++j) {
+                    var ti = i - dif + j & 32767;
+                    var pti = prev[ti];
+                    var cd = ti - pti & 32767;
+                    if (cd > md)
+                      md = cd, pimod = ti;
+                  }
+                }
+              }
+              imod = pimod, pimod = prev[imod];
+              dif += imod - pimod & 32767;
+            }
+          }
+          if (d) {
+            syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
+            var lin = revfl[l] & 31, din = revfd[d] & 31;
+            eb += fleb[lin] + fdeb[din];
+            ++lf[257 + lin];
+            ++df[din];
+            wi = i + l;
+            ++lc_1;
+          } else {
+            syms[li++] = dat[i];
+            ++lf[dat[i]];
+          }
+        }
+      }
+      for (i = Math.max(i, wi); i < s; ++i) {
+        syms[li++] = dat[i];
+        ++lf[dat[i]];
+      }
+      pos = wblk(dat, w, lst, syms, lf, df, eb, li, bs, i - bs, pos);
+      if (!lst) {
+        st.r = pos & 7 | w[pos / 8 | 0] << 3;
+        pos -= 7;
+        st.h = head2, st.p = prev, st.i = i;
+      }
+    } else {
+      var z = Math.max(s, wi + lst);
+      for (var i = wi; i < z; i += 65535) {
+        var e = i + 65535;
+        if (e >= s) {
+          w[pos / 8 | 0] = lst;
+          e = s;
+        }
+        pos = wfblk(w, pos + 1, dat.subarray(i, e));
+      }
+      st.i = s;
+    }
+    return slc(o, 0, pre + shft(pos) + post);
+  };
+  var crct = /* @__PURE__ */ function() {
+    var t = new Int32Array(256);
+    for (var i = 0; i < 256; ++i) {
+      var c = i, k = 9;
+      while (--k)
+        c = (c & 1 && -306674912) ^ c >>> 1;
+      t[i] = c;
+    }
+    return t;
+  }();
+  var crc = function() {
+    var c = -1;
+    return {
+      p: function(d) {
+        var cr = c;
+        for (var i = 0; i < d.length; ++i)
+          cr = crct[cr & 255 ^ d[i]] ^ cr >>> 8;
+        c = cr;
+      },
+      d: function() {
+        return ~c;
+      }
+    };
+  };
+  var dopt = function(dat, opt, pre, post, st) {
+    if (!st) {
+      st = { l: 1 };
+      if (opt.dictionary) {
+        var dict = opt.dictionary.subarray(-32768);
+        var newDat = new u8(dict.length + dat.length);
+        newDat.set(dict);
+        newDat.set(dat, dict.length);
+        dat = newDat;
+        st.w = dict.length;
+      }
+    }
+    return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+  };
+  var mrg = function(a, b) {
+    var o = {};
+    for (var k in a)
+      o[k] = a[k];
+    for (var k in b)
+      o[k] = b[k];
+    return o;
+  };
+  var wbytes = function(d, b, v) {
+    for (; v; ++b)
+      d[b] = v, v >>>= 8;
+  };
+  var wbytes8 = function(d, b, v) {
+    for (; v; ++b)
+      v -= d[b] = v % 256, v /= 256;
+  };
+  function deflateSync(data, opts) {
+    return dopt(data, opts || {}, 0, 0);
+  }
+  var fltn = function(d, p, t, o) {
+    for (var k in d) {
+      var val = d[k], n = p + k, op = o;
+      if (Array.isArray(val))
+        op = mrg(o, val[1]), val = val[0];
+      if (ArrayBuffer.isView(val))
+        t[n] = [val, op];
+      else {
+        t[n += "/"] = [new u8(0), op];
+        fltn(val, n, t, o);
+      }
+    }
+  };
+  var te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder();
+  var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+  var tds = 0;
+  try {
+    td.decode(et, { stream: true });
+    tds = 1;
+  } catch (e) {
+  }
+  function strToU8(str, latin1) {
+    if (latin1) {
+      var ar_1 = new u8(str.length);
+      for (var i = 0; i < str.length; ++i)
+        ar_1[i] = str.charCodeAt(i);
+      return ar_1;
+    }
+    if (te)
+      return te.encode(str);
+    var l = str.length;
+    var ar = new u8(str.length + (str.length >> 1));
+    var ai = 0;
+    var w = function(v) {
+      ar[ai++] = v;
+    };
+    for (var i = 0; i < l; ++i) {
+      if (ai + 5 > ar.length) {
+        var n = new u8(ai + 8 + (l - i << 1));
+        n.set(ar);
+        ar = n;
+      }
+      var c = str.charCodeAt(i);
+      if (c < 128 || latin1)
+        w(c);
+      else if (c < 2048)
+        w(192 | c >> 6), w(128 | c & 63);
+      else if (c > 55295 && c < 57344)
+        c = 65536 + ((c & 1023) << 10) | str.charCodeAt(++i) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+      else
+        w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
+    }
+    return slc(ar, 0, ai);
+  }
+  var exfl = function(ex) {
+    var le = 0;
+    if (ex) {
+      for (var k in ex) {
+        var l = ex[k].length;
+        le += l + 4;
+      }
+    }
+    if (le > 65535)
+      err(9);
+    return le;
+  };
+  var z64es = function(su, sc, lh) {
+    return Math.max(su, sc, lh) > 4294967295 ? lh < 0 ? 20 : 28 : 0;
+  };
+  var wzh = function(d, b, f, fn, u, c, ce, co2) {
+    var fl2 = fn.length, col = co2 && co2.length;
+    var ex = f.extra, su = f.size;
+    if (ex && ex[1])
+      err(9);
+    wbytes(d, b, ce >= 0 ? 33639248 : 67324752), b += 4;
+    if (ce >= 0)
+      d[b++] = 20, d[b++] = f.os;
+    d[b] = 20, b += 2;
+    d[b++] = f.flag << 1 | (c < 0 && 8), d[b++] = u && 8;
+    d[b++] = f.compression, d[b++] = f.compression >> 8;
+    var dt = new Date(f.mtime == null ? Date.now() : f.mtime), y = dt.getFullYear() - 1980;
+    if (y < 0 || y > 119)
+      err(10);
+    wbytes(d, b, y << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b += 4;
+    if (c >= 0) {
+      var z64s = z64es(su, c, ce);
+      if (z64s) {
+        var z64e = new u8(z64s - 4);
+        ex = mrg(ex || {}, { 1: z64e });
+        wbytes8(z64e, 0, su);
+        wbytes8(z64e, 8, c);
+        if (ce >= 0) {
+          wbytes8(z64e, 16, ce);
+          ce = 4294967295;
+        }
+        su = c = 4294967295;
+      }
+      wbytes(d, b, f.crc);
+      wbytes(d, b + 4, c);
+      wbytes(d, b + 8, su);
+    }
+    wbytes(d, b + 12, fl2);
+    wbytes(d, b + 14, exfl(ex)), b += 16;
+    if (ce >= 0) {
+      wbytes(d, b, col);
+      wbytes(d, b + 6, f.attrs);
+      wbytes(d, b + 10, ce), b += 14;
+    }
+    d.set(fn, b);
+    b += fl2;
+    for (var k in ex) {
+      var exf = ex[k], l = exf.length;
+      wbytes(d, b, +k);
+      wbytes(d, b + 2, l);
+      d.set(exf, b + 4), b += 4 + l;
+    }
+    if (col)
+      d.set(co2, b), b += col;
+    return b;
+  };
+  var zfl = function(c, e) {
+    return c > 65535 || e > 4294967295 ? 98 : 22;
+  };
+  var wzf = function(o, b, p, c, d, e) {
+    if (c > 65535 || e > 4294967295) {
+      wbytes(o, b, 101075792);
+      o[b + 4] = 44;
+      o[b + 12] = o[b + 14] = 45;
+      wbytes8(o, b + 24, c);
+      wbytes8(o, b + 32, c);
+      wbytes8(o, b + 40, d);
+      wbytes8(o, b + 48, e);
+      wbytes(o, b + 56, 117853008);
+      wbytes8(o, b + 64, b + p);
+      o[b + 72] = 1;
+      c = 65535, d = e = 4294967295, b += 76;
+    }
+    wbytes(o, b, 101010256);
+    wbytes(o, b + 8, c);
+    wbytes(o, b + 10, c);
+    wbytes(o, b + 12, d);
+    wbytes(o, b + 16, e);
+  };
+  function zipSync(data, opts) {
+    if (!opts)
+      opts = {};
+    var r = /* @__PURE__ */ Object.create(null);
+    var files = [];
+    fltn(data, "", r, opts);
+    var o = 0;
+    var tot = 0;
+    for (var fn in r) {
+      var _a2 = r[fn], file = _a2[0], p = _a2[1];
+      var compression = p.level == 0 ? 0 : 8;
+      var f = strToU8(fn), s = f.length;
+      var com = p.comment, m2 = com && strToU8(com), ms = m2 ? m2.length : 0;
+      var exl = exfl(p.extra);
+      if (s > 65535)
+        err(11);
+      if (ms > 65535)
+        err(15);
+      var d = compression ? deflateSync(file, p) : file, l = d.length;
+      var c = crc();
+      c.p(file);
+      files.push(mrg(p, {
+        size: file.length,
+        crc: c.d(),
+        c: d,
+        f,
+        m: m2,
+        u: s != fn.length || m2 && com.length != ms,
+        o,
+        compression
+      }));
+      var linc = 30 + s + exl + z64es(file.length, l, -1) + l;
+      tot += linc + 46 + s + exl + z64es(file.length, l, o) + ms;
+      o += linc;
+    }
+    var out = new u8(tot + zfl(files.length, o)), oe = o, cdl = tot - o;
+    for (var i = 0; i < files.length; ++i) {
+      var f = files[i];
+      out.set(f.c, wzh(out, f.o, f, f.f, f.u, f.c.length, -1));
+      o = wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m);
+    }
+    wzf(out, o, 0, files.length, cdl, oe);
+    return out;
+  }
+
+  // src/report.ts
+  var xml = (value) => value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  var columnName = (column) => {
+    let name = "";
+    while (column > 0) {
+      const remainder = (column - 1) % 26;
+      name = String.fromCharCode(65 + remainder) + name;
+      column = Math.floor((column - 1) / 26);
+    }
+    return name;
+  };
+  var cellXml = (cell, reference) => {
+    if (!cell) return "";
+    const style = cell.style === void 0 ? "" : ` s="${cell.style}"`;
+    if (typeof cell.value === "number" && Number.isFinite(cell.value)) return `<c r="${reference}"${style}><v>${cell.value}</v></c>`;
+    return `<c r="${reference}"${style} t="inlineStr"><is><t xml:space="preserve">${xml(String(cell.value))}</t></is></c>`;
+  };
+  var rowXml = (cells, row, merges) => {
+    const merged = (column) => merges.some((range) => {
+      const match = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(range);
+      if (!match) return false;
+      const first = match[1].split("").reduce((value, letter) => value * 26 + letter.charCodeAt(0) - 64, 0);
+      const last = match[3].split("").reduce((value, letter) => value * 26 + letter.charCodeAt(0) - 64, 0);
+      return Number(match[2]) === row && Number(match[4]) === row && column > first && column <= last;
+    });
+    const height = row === 1 ? ' ht="34" customHeight="1"' : [5, 9].includes(row) ? ' ht="25" customHeight="1"' : [6, 10].includes(row) ? ' ht="28" customHeight="1"' : "";
+    const content = cells.map((cell, index) => merged(index + 1) ? "" : cellXml(cell, `${columnName(index + 1)}${row}`)).join("");
+    return `<row r="${row}"${height}>${content}</row>`;
+  };
+  var stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="0&quot;%&quot;"/><numFmt numFmtId="165" formatCode="\u20B90.0&quot; LPA&quot;"/><numFmt numFmtId="166" formatCode="dd mmm yyyy"/></numFmts>
+<fonts count="6">
+<font><sz val="11"/><name val="Aptos"/><color rgb="FF243247"/></font>
+<font><b/><sz val="20"/><name val="Aptos Display"/><color rgb="FFFFFFFF"/></font>
+<font><sz val="10"/><name val="Aptos"/><color rgb="FF52647A"/></font>
+<font><b/><sz val="10"/><name val="Aptos"/><color rgb="FFFFFFFF"/></font>
+<font><b/><sz val="12"/><name val="Aptos"/><color rgb="FF173B65"/></font>
+<font><b/><sz val="14"/><name val="Aptos"/><color rgb="FF173B65"/></font>
+</fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173B65"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF2FB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD7E1EC"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="11">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="4" fillId="3" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  var worksheetXml = (sheet) => {
+    const maxColumn = sheet.widths.length;
+    const maxRow = sheet.rows.length;
+    const columns = sheet.widths.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
+    const rows2 = sheet.rows.map((row, index) => rowXml(row, index + 1, sheet.merges)).join("");
+    const merges = sheet.merges.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((ref) => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells>` : "";
+    const filter = sheet.filter ? `<autoFilter ref="${sheet.filter}"/>` : "";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${sheet.freezeRow}" topLeftCell="A${sheet.freezeRow + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${sheet.freezeRow + 1}" sqref="A${sheet.freezeRow + 1}"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="22"/><cols>${columns}</cols><sheetData>${rows2}</sheetData>${filter}${merges}
+<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+</worksheet>`;
+  };
+  function downloadPlacementReport(report, organization, scope) {
+    const generated = /* @__PURE__ */ new Date();
+    const generatedLabel = generated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    const placements = report.placements.slice().sort((a, b) => a.d.localeCompare(b.d) || a.s.n.localeCompare(b.s.n));
+    const departments = {
+      name: "Summary",
+      widths: [25, 16, 16, 16, 19, 22],
+      freezeRow: 10,
+      filter: `A10:F${Math.max(10, 10 + report.departmentRows.length)}`,
+      merges: ["A1:F1", "A2:F2", "A3:F3", "A4:F4", "A5:F5", "A9:F9"],
+      rows: [
+        [{ value: "Placement Outcomes", style: 1 }],
+        [{ value: organization || "CareerTrack", style: 2 }],
+        [{ value: `Department scope: ${scope}`, style: 2 }],
+        [{ value: `Generated: ${generatedLabel}`, style: 2 }],
+        [{ value: "At a glance", style: 3 }],
+        [
+          { value: "Total students", style: 4 },
+          { value: "Students applied", style: 4 },
+          { value: "Students placed", style: 4 },
+          { value: "Placement rate", style: 4 },
+          { value: "Average package", style: 4 },
+          { value: "Departments", style: 4 }
+        ],
+        [
+          { value: report.students.length, style: 6 },
+          { value: report.applied, style: 6 },
+          { value: report.placements.length, style: 6 },
+          { value: report.rate, style: 8 },
+          { value: report.avg === "\u2014" ? "\u2014" : Number(report.avg), style: report.avg === "\u2014" ? 6 : 9 },
+          { value: report.departmentRows.length, style: 6 }
+        ],
+        [],
+        [{ value: "Department outcomes", style: 3 }],
+        [
+          { value: "Department", style: 4 },
+          { value: "Students", style: 4 },
+          { value: "Applied", style: 4 },
+          { value: "Placed", style: 4 },
+          { value: "Placement rate", style: 4 },
+          { value: "Average package", style: 4 }
+        ],
+        ...report.departmentRows.map((row) => [
+          { value: row.d, style: 5 },
+          { value: row.students, style: 7 },
+          { value: row.applied, style: 7 },
+          { value: row.placed, style: 7 },
+          { value: row.rate, style: 8 },
+          { value: row.avg === "\u2014" ? "\u2014" : Number(row.avg), style: row.avg === "\u2014" ? 5 : 9 }
+        ])
+      ]
+    };
+    const register = {
+      name: "Placement Register",
+      widths: [27, 24, 28, 30, 20, 19],
+      freezeRow: 6,
+      filter: `A6:F${Math.max(6, 6 + placements.length)}`,
+      merges: ["A1:F1", "A2:F2", "A3:F3", "A4:F4", ...!placements.length ? ["A7:F7"] : []],
+      rows: [
+        [{ value: "Confirmed Placements", style: 1 }],
+        [{ value: organization || "CareerTrack", style: 2 }],
+        [{ value: `Department scope: ${scope}`, style: 2 }],
+        [{ value: `Generated: ${generatedLabel}`, style: 2 }],
+        [{ value: `Placement register \xB7 ${placements.length} students`, style: 3 }],
+        [
+          { value: "Student", style: 4 },
+          { value: "Department", style: 4 },
+          { value: "Company", style: 4 },
+          { value: "Role", style: 4 },
+          { value: "Package", style: 4 },
+          { value: "Selected on", style: 4 }
+        ],
+        ...placements.length ? placements.map((row) => {
+          const selectedDate = row.selectedOn ? new Date(row.selectedOn) : null;
+          const dateValue = selectedDate && !Number.isNaN(selectedDate.getTime()) ? Math.floor((selectedDate.getTime() - Date.UTC(1899, 11, 30)) / 864e5) : null;
+          return [
+            { value: row.s.n, style: 5 },
+            { value: row.d, style: 5 },
+            { value: row.company, style: 5 },
+            { value: row.role, style: 5 },
+            { value: row.package, style: 9 },
+            dateValue === null ? null : { value: dateValue, style: 10 }
+          ];
+        }) : [[{ value: "No confirmed placement records for this scope.", style: 2 }]]
+      ]
+    };
+    const sheets = [departments, register];
+    const files = {
+      "[Content_Types].xml": strToBytes(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>`),
+      "_rels/.rels": strToBytes(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`),
+      "xl/workbook.xml": strToBytes(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<bookViews><workbookView/></bookViews><sheets>${sheets.map((sheet, index) => `<sheet name="${xml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join("")}</sheets>
+</workbook>`),
+      "xl/_rels/workbook.xml.rels": strToBytes(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`),
+      "xl/styles.xml": strToBytes(stylesXml),
+      "xl/worksheets/sheet1.xml": strToBytes(worksheetXml(departments)),
+      "xl/worksheets/sheet2.xml": strToBytes(worksheetXml(register))
+    };
+    const bytes = zipSync(files, { level: 6 });
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    const date = `${generated.getFullYear()}-${String(generated.getMonth() + 1).padStart(2, "0")}-${String(generated.getDate()).padStart(2, "0")}`;
+    anchor.download = `placement-report-${date}.xlsx`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function strToBytes(value) {
+    return new TextEncoder().encode(value);
+  }
+
   // src/app.ts
   if (!S.get("admintok")) {
     location.replace("/portal.html?role=admin");
@@ -1553,10 +2458,30 @@ ${r.file ? `<label class="rm-remove-file"><input type="checkbox" name="removeFil
     }
   }
   var csv = (n, r) => {
-    const l = document.createElement("a");
-    l.href = URL.createObjectURL(new Blob([r.map((x) => x.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" }));
-    l.download = n;
-    l.click();
+    const cell = (value) => {
+      const text = String(value ?? ""), safe = typeof value === "string" && /^[\t\r ]*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }, url = URL.createObjectURL(new Blob(["\uFEFF" + r.map((x) => x.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+    a.href = url;
+    a.download = n;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  };
+  var reportSnapshot = () => {
+    const departments = FV.d ? [FV.d] : DEPTS, students = db.st.filter((s) => !FV.d || s.d === FV.d), studentIds = new Set(students.map((s) => s.id)), applications = db.apps.filter((a) => studentIds.has(a.s)), selected = applications.filter((a) => a.st === "Selected"), bestByStudent = /* @__PURE__ */ new Map();
+    selected.forEach((a) => {
+      const current = bestByStudent.get(a.s);
+      if (!current || pkmax(job(a.j).pk) > pkmax(job(current.j).pk)) bestByStudent.set(a.s, a);
+    });
+    const placements = [...bestByStudent.values()].map((a) => {
+      const j = job(a.j), s = stu(a.s);
+      return { s, d: s.d, company: co(j.c).n, role: j.t, package: pkmax(j.pk), selectedOn: a.h.find((x) => x.st === "Selected")?.dt || "" };
+    });
+    const departmentRows = departments.map((d) => {
+      const group = students.filter((s) => s.d === d), ids = new Set(group.map((s) => s.id)), apps = applications.filter((a) => ids.has(a.s)), placed2 = placements.filter((p) => p.d === d), packages = placed2.map((p) => p.package);
+      return { d, students: group.length, applied: new Set(apps.map((a) => a.s)).size, placed: placed2.length, rate: group.length ? Math.round(placed2.length / group.length * 100) : 0, avg: packages.length ? (packages.reduce((sum, n) => sum + n, 0) / packages.length).toFixed(1) : "\u2014" };
+    });
+    return { students, placements, departmentRows, applied: new Set(applications.map((a) => a.s)).size, rate: students.length ? Math.round(placements.length / students.length * 100) : 0, avg: placements.length ? (placements.reduce((sum, p) => sum + p.package, 0) / placements.length).toFixed(1) : "\u2014" };
   };
   var V = {
     resources: renderResourceManagement,
@@ -1568,9 +2493,8 @@ ${r.file ? `<label class="rm-remove-file"><input type="checkbox" name="removeFil
     messages: renderMessages,
     drives: renderDrives,
     placed: renderPlaced,
-    activity: renderActivity,
     dashboard() {
-      const slc = db.apps.filter((a) => a.st == "Selected"), pl = placed().size, open = db.jobs.filter((j) => left(j.dl) >= 0), students = db.st.length, companies = db.cos.length;
+      const slc2 = db.apps.filter((a) => a.st == "Selected"), pl = placed().size, open = db.jobs.filter((j) => left(j.dl) >= 0), students = db.st.length, companies = db.cos.length;
       const months = [...Array(9).keys()].map((i) => {
         const d = /* @__PURE__ */ new Date();
         d.setDate(1);
@@ -1606,7 +2530,7 @@ ${stat2("#/jobs", icon("jobs"), "Open opportunities", open.length, "green", "Acc
 ${stat2("#/students", icon("placed"), "Students placed", pl, "orange", `${students ? Math.round(pl / students * 100) : 0}% of registered students`)}
 </section>
 <div class="ad-main-grid">
-<section class="ad-panel ad-overview"><header class="ad-panel-head"><div><span class="ad-kicker">PLACEMENT PERFORMANCE</span><h2>Applications &amp; offers</h2><p>Monthly application activity and successful placements</p></div><a href="#/reports" class="ad-view-link">View reports <span>\u2192</span></a></header><div class="ad-chart-legend"><span><i class="blue"></i>Applications</span><span><i class="violet"></i>Offers</span></div><div class="ad-chart"><canvas data-ch="${chart}" aria-label="Monthly applications and offers chart"></canvas></div><div class="ad-chart-foot"><span><i></i>${db.apps.length.toLocaleString("en-IN")} total applications</span><span><i></i>${slc.length.toLocaleString("en-IN")} offers accepted</span></div></section>
+<section class="ad-panel ad-overview"><header class="ad-panel-head"><div><span class="ad-kicker">PLACEMENT PERFORMANCE</span><h2>Applications &amp; offers</h2><p>Monthly application activity and successful placements</p></div><a href="#/reports" class="ad-view-link">View reports <span>\u2192</span></a></header><div class="ad-chart-legend"><span><i class="blue"></i>Applications</span><span><i class="violet"></i>Offers</span></div><div class="ad-chart"><canvas data-ch="${chart}" aria-label="Monthly applications and offers chart"></canvas></div><div class="ad-chart-foot"><span><i></i>${db.apps.length.toLocaleString("en-IN")} total applications</span><span><i></i>${slc2.length.toLocaleString("en-IN")} offers accepted</span></div></section>
 <section class="ad-panel ad-deadlines"><header class="ad-panel-head"><div><span class="ad-kicker">DON\u2019T MISS OUT</span><h2>Upcoming deadlines</h2><p>Open jobs closing soon</p></div><a href="#/jobs" class="ad-view-link">View all <span>\u2192</span></a></header>
 ${deadlines.length ? `<div class="ad-deadline-list">${m(deadlines, (j) => {
         const days = left(j.dl), company = co(j.c);
@@ -1675,10 +2599,25 @@ ${top.length ? `<div class="ad-company-list">${m(top, (c) => `<a class="ad-compa
     },
     reports() {
       ui.LF = () => {
-        const ds = FV.d ? [FV.d] : DEPTS, sts = db.st.filter((s) => ds.includes(s.d)), ids = new Set(sts.map((s) => s.id)), ap = db.apps.filter((a) => ids.has(a.s)), sl = ap.filter((a) => a.st == "Selected"), ps = new Set(sl.map((a) => a.s)), pk = sl.map((a) => pkmax(job(a.j).pk)), hi = Math.max(0, ...pk), avg = pk.length ? (pk.reduce((t, x) => t + x, 0) / pk.length).toFixed(1) : 0, bk = [[0, 4], [4, 6], [6, 10], [10, 999]].map((b) => pk.filter((x) => x >= b[0] && x < b[1]).length), ch = (o) => `<div class="cv"><canvas data-ch="${esc(JSON.stringify(o))}"></canvas></div>`;
-        return `<div class="kp"><div class="k1"><small>Placement Rate</small><b>${sts.length ? Math.round(ps.size / sts.length * 100) : 0}%</b></div><div class="k2"><small>Students Placed</small><b>${ps.size}</b></div><div class="k3"><small>Highest Package</small><b>${hi ? "\u20B9" + hi + " LPA" : "\u2014"}</b></div><div class="k4"><small>Average Package</small><b>${avg ? "\u20B9" + avg + " LPA" : "\u2014"}</b></div></div><div class="g2"><section class="pn"><h3>Department-wise placement</h3>${ch({ t: "bar", l: DEPTS, d: [{ n: "Students", v: DEPTS.map((d) => sts.filter((s) => s.d == d).length) }, { n: "Placed", v: DEPTS.map((d) => [...ps].filter((i) => stu(i).d == d).length) }] })}</section><section class="pn"><h3>Package distribution (LPA)</h3>${ch({ t: "bar", l: ["Below 4", "4 - 6", "6 - 10", "10+"], d: [{ n: "Offers", v: bk }] })}</section></div><div class="g2"><section class="pn"><h3>Application status</h3>${ch({ t: "doughnut", l: SS, d: [{ n: "Applications", v: SS.map((k) => ap.filter((a) => a.st == k).length) }] })}</section><section class="pn"><h3>Company-wise selections</h3>${tbl(["Company", "Jobs", "Applications", "Selected"], m(db.cos, (c) => `<tr><td><b>${esc(c.n)}</b></td><td>${db.jobs.filter((j) => j.c == c.id).length}</td><td>${ap.filter((a) => job(a.j).c == c.id).length}</td><td>${sl.filter((a) => job(a.j).c == c.id).length}</td></tr>`))}</section></div>`;
+        const r = reportSnapshot(), scope = FV.d || "All departments", generated = (/* @__PURE__ */ new Date()).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+        const departments = tbl(["Department", "Students", "Applied", "Placed", "Placement rate", "Average package"], m(r.departmentRows, (d) => `<tr><td><b>${esc(d.d)}</b></td><td>${d.students}</td><td>${d.applied}</td><td>${d.placed}</td><td>${d.rate}%</td><td>${d.avg === "\u2014" ? "\u2014" : "\u20B9" + d.avg + " LPA"}</td></tr>`));
+        const register = r.placements.length ? tbl(["Student", "Department", "Company", "Role", "Package", "Selected on"], m(r.placements.sort((a, b) => a.d.localeCompare(b.d) || a.s.n.localeCompare(b.s.n)), (p) => `<tr><td><b>${esc(p.s.n)}</b></td><td>${esc(p.d)}</td><td>${esc(p.company)}</td><td>${esc(p.role)}</td><td>${p.package ? "\u20B9" + p.package + " LPA" : "\u2014"}</td><td>${p.selectedOn ? fd(p.selectedOn) : "\u2014"}</td></tr>`)) : empty("No placement records for this selection.");
+        const kpis = [
+          { tone: "k3", label: "Students in scope", value: r.students.length, note: "Current department scope", icon: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6v1"/></svg>' },
+          { tone: "k4", label: "Students applied", value: r.applied, note: "Unique students with applications", icon: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>' },
+          { tone: "k1", label: "Students placed", value: r.placements.length, note: "Confirmed selected students", icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9M9.5 8l1.5 1.5L14.5 6"/></svg>' },
+          { tone: "k2", label: "Placement rate", value: r.rate + "%", note: "Placed out of students in scope", icon: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/><path d="M16 6h4v4"/></svg>' },
+          { tone: "k5", label: "Average package", value: r.avg === "\u2014" ? "\u2014" : "\u20B9" + r.avg + " LPA", note: "Average among placed students", icon: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 14h5M7 6V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/><circle cx="16" cy="14" r="1"/></svg>' }
+        ];
+        const stats = kpis.map((k) => `<div class="report-kpi ${k.tone}"><span class="report-kpi-heading"><span class="report-kpi-icon" aria-hidden="true">${k.icon}</span><small>${k.label}</small></span><b>${k.value}</b><span class="report-kpi-note">${k.note}</span></div>`).join("");
+        return `<div class="report-page">
+   <section class="report-summary"><div><span class="report-kicker">${esc(db.admin.org || "CareerTrack")} \xB7 PLACEMENT REPORT</span><h2>Placement outcomes</h2><p>${esc(scope)} \xB7 Department summary and confirmed student placements.</p></div><small>Generated ${generated}</small></section>
+   <div class="kp report-kpis">${stats}</div>
+   <section class="pn report-section"><div class="report-section-head"><div><h3>Department outcomes</h3><p class="mu">Compare application and placement results for the selected scope.</p></div><span class="report-scope">${esc(scope)}</span></div><div class="report-table">${departments}</div></section>
+   <section class="pn report-section report-register"><div class="report-section-head"><div><h3>Placement register</h3><p class="mu">One record per placed student, using their highest selected package.</p></div><span class="report-scope">${r.placements.length} students</span></div><div class="report-table">${register}</div></section>
+ </div>`;
       };
-      return head("Placement Reports", "Statistics from live application data", '<div class="acts reports-actions"><button class="btn" data-a="csv">Export CSV</button><button class="btn fill" onclick="print()">Print</button></div>') + `<div class="flt"><select class="fl" name="d" aria-label="Department"><option value="">All departments</option>${m(DEPTS, (d) => `<option>${d}</option>`)}</select></div><div id="lst">${ui.LF()}</div>`;
+      return head("Placement Reports", "A concise, printable summary of department outcomes and confirmed placements", `<div class="acts reports-actions"><button class="btn" data-a="reportExcel">Download Excel report</button><button class="btn fill" data-a="reportPrint">Print report</button></div>`) + `<div class="flt reports-filter"><select class="fl" name="d" aria-label="Department"><option value="">All departments</option>${m(DEPTS, (d) => `<option ${FV.d === d ? "selected" : ""}>${d}</option>`)}</select></div><div id="lst">${ui.LF()}</div>`;
     },
     notifications() {
       const n = db.na.slice().sort((a, b) => b.tm - a.tm);
@@ -1705,9 +2644,9 @@ ${top.length ? `<div class="ad-company-list">${m(top, (c) => `<a class="ad-compa
       const id = d.id || r.id, file = f.querySelector("input[type=file]").files[0];
       try {
         if (file) {
-          const fdt = new FormData();
-          fdt.append("file", file);
-          await api("POST", "/admin/companies/" + id + "/logo", fdt);
+          const fdt2 = new FormData();
+          fdt2.append("file", file);
+          await api("POST", "/admin/companies/" + id + "/logo", fdt2);
         } else if (v.rmlogo && c.lg) await api("DELETE", "/admin/companies/" + id + "/logo");
       } catch (x) {
         d.id = id;
@@ -1772,7 +2711,8 @@ ${top.length ? `<div class="ad-company-list">${m(top, (c) => `<a class="ad-compa
     if (note && !note.rd) return call("POST", "/admin/notifications/read", { id: note.id });
   };
   A.readAll = () => call("POST", "/admin/notifications/read", {}, "All marked as read");
-  A.csv = () => csv("applications.csv", [["Student", "Email", "Department", "Job", "Company", "Status", "Applied On"], ...db.apps.map((a) => [stu(a.s).n, stu(a.s).e, stu(a.s).d, job(a.j).t, co(job(a.j).c).n, a.st, a.dt])]);
+  A.reportExcel = () => downloadPlacementReport(reportSnapshot(), db.admin.org || "CareerTrack", FV.d || "All departments");
+  A.reportPrint = () => window.print();
   A.csvS = () => csv("students.csv", [["Name", "Email", "Department", "Percentage", "Backlogs", "Skills", "Placed (LPA)"], ...db.st.map((s) => [s.n, s.e, s.d, s.pct, s.bk || 0, s.sk.join("; "), offer(s.id) || ""])]);
   document.addEventListener("change", async (e) => {
     const t = e.target;
@@ -1824,6 +2764,6 @@ ${top.length ? `<div class="ad-company-list">${m(top, (c) => `<a class="ad-compa
     const base2 = V.jobs;
     V.jobs = (a) => pendingJobsBanner() + base2(a);
   }
-  var CFG = { role: "Admin Panel", nav: [["dashboard", "\u25A6", "Dashboard", "Overview"], ["students", "\u{1F393}", "Students", "Manage"], ["companies", "\u{1F3E2}", "Companies", "Manage"], ["jobs", "\u{1F4BC}", "Jobs", "Manage"], ["recruiters", "\u{1F91D}", "Recruiters", "Manage"], ["applications", "\u{1F4E8}", "Applications", "Manage"], ["interviews", "\u{1F4C5}", "Interviews", "Campus"], ["drives", "\u{1F6A9}", "Placement Drives", "Campus"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Campus"], ["placed", "\u{1F3C6}", "Placed Students", "Campus"], ["analytics", "\u{1F4C8}", "Analytics", "Insights"], ["reports", "\u{1F4CA}", "Reports", "Insights"], ["activity", "\u{1F9FE}", "Activity Log", "Insights"], ["messages", "\u2709\uFE0F", "Message Centre", "System"], ["notifications", "\u{1F514}", "Notifications", "System"], ["resources", "\u{1F4DA}", "Resource Management", "System"], ["settings", "\u2699\uFE0F", "Settings", "System"]], al: { student: "students", jobd: "jobs", testd: "tests" }, views: V, to: "logout.html", sp: "Search students", sv: "students", pf: "settings", user: () => db.admin, unread: () => db.na.filter((x) => !x.rd).length };
+  var CFG = { role: "Admin Panel", nav: [["dashboard", "\u25A6", "Dashboard", "Overview"], ["students", "\u{1F393}", "Students", "Manage"], ["companies", "\u{1F3E2}", "Companies", "Manage"], ["jobs", "\u{1F4BC}", "Jobs", "Manage"], ["recruiters", "\u{1F91D}", "Recruiters", "Manage"], ["applications", "\u{1F4E8}", "Applications", "Manage"], ["interviews", "\u{1F4C5}", "Interviews & Calendar", "Campus"], ["drives", "\u{1F6A9}", "Placement Drives", "Campus"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Campus"], ["placed", "\u{1F3C6}", "Placed Students", "Campus"], ["analytics", "\u{1F4C8}", "Analytics", "Insights"], ["reports", "\u{1F4CA}", "Reports", "Insights"], ["messages", "\u2709\uFE0F", "Message Centre", "System"], ["notifications", "\u{1F514}", "Notifications", "System"], ["resources", "\u{1F4DA}", "Resource Management", "System"], ["settings", "\u2699\uFE0F", "Settings", "System"]], al: { student: "students", jobd: "jobs", testd: "tests" }, views: V, to: "logout.html", sp: "Search students", sv: "students", pf: "settings", user: () => db.admin, unread: () => db.na.filter((x) => !x.rd).length };
   start(CFG).then(() => initShell(CFG));
 })();

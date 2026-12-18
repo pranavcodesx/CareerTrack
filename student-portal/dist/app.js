@@ -2561,15 +2561,19 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
     <div class="rd-hero-b"><h2>Hi ${esc(s.n.split(" ")[0])}, you are ${r.score >= 80 ? "ready to apply widely" : r.score >= 60 ? "close to placement ready" : "building your base"}.</h2>
     <p class="mu">You are eligible for <b>${r.eligible}</b> of <b>${r.total}</b> open jobs. Work on the items below to unlock more.</p>
     <div class="rd-bars">${m(r.f, (x) => `<div class="rd-bar"><div><span>${x.l}</span><b>${x.v}%</b></div><i><u style="width:${x.v}%"></u></i></div>`)}</div></div></section>
-  <section class="pn" id="rd-pred"><div class="xp-skel tall"></div></section>
-  <section class="pn" id="rd-market"><div class="xp-skel tall"></div></section>
-  <div class="xp-split two">
-    <section class="pn"><h3>Your next best actions</h3>${todo.length ? `<ol class="rd-todo">${m(todo, (x) => `<li><div><b>${x.tip}</b><small>${x.l} \xB7 ${x.v}% done \xB7 worth ${x.w}% of your score</small></div><a class="btn sm" href="${x.href}">Go</a></li>`)}</ol>` : '<p class="mu">Everything is in great shape. Keep applying and check the calendar for drives.</p>'}</section>
-    <section class="pn"><h3>Skills the market wants from you</h3><div id="rd-gap" class="rd-gap"><div class="xp-skel"></div><div class="xp-skel"></div><div class="xp-skel"></div></div></section>
+  <div class="rd-insights">
+    <section class="pn" id="rd-pred"><div class="xp-skel tall"></div></section>
+    <section class="pn" id="rd-market"><div class="xp-skel tall"></div></section>
   </div>
-  <div class="xp-split two">
-    <section class="pn"><h3>Your in-demand skills</h3>${str.length ? `<div class="rd-str">${m(str, ([k, n]) => `<span><b>${esc(k)}</b>${n} job${n > 1 ? "s" : ""}</span>`)}</div>` : '<p class="mu">Add skills to your profile to see how many open jobs ask for them.</p>'}</section>
-    <section class="pn"><h3>Best-fit open jobs</h3>${fit.length ? `<div class="rd-fit">${m(fit, ({ j, e }) => `<a href="#/job/${j.id}">${logo2(co(j.c))}<div><b>${esc(j.t)}</b><small>${esc(co(j.c)?.n || "")} \xB7 ${esc(j.pk)}</small>${e.miss.length ? `<small class="rd-miss">Missing: ${e.miss.slice(0, 3).map(esc).join(", ")}</small>` : '<small class="rd-ok">You have every listed skill</small>'}</div><span class="rd-pct ${e.ok ? "ok" : ""}">${e.m}%</span></a>`)}</div>` : '<p class="mu">No open jobs to compare right now.</p>'}</section>
+  <div class="rd-board">
+    <div class="rd-board-col">
+      <section class="pn"><h3>Your next best actions</h3>${todo.length ? `<ol class="rd-todo">${m(todo, (x) => `<li><div><b>${x.tip}</b><small>${x.l} \xB7 ${x.v}% done \xB7 worth ${x.w}% of your score</small></div><a class="btn sm" href="${x.href}">Go</a></li>`)}</ol>` : '<p class="mu">Everything is in great shape. Keep applying and check the calendar for drives.</p>'}</section>
+      <section class="pn"><h3>Best-fit open jobs</h3>${fit.length ? `<div class="rd-fit">${m(fit, ({ j, e }) => `<a href="#/job/${j.id}">${logo2(co(j.c))}<div><b>${esc(j.t)}</b><small>${esc(co(j.c)?.n || "")} \xB7 ${esc(j.pk)}</small>${e.miss.length ? `<small class="rd-miss">Missing: ${e.miss.slice(0, 3).map(esc).join(", ")}</small>` : '<small class="rd-ok">You have every listed skill</small>'}</div><span class="rd-pct ${e.ok ? "ok" : ""}">${e.m}%</span></a>`)}</div>` : '<p class="mu">No open jobs to compare right now.</p>'}</section>
+    </div>
+    <div class="rd-board-col">
+      <section class="pn"><h3>Skills the market wants from you</h3><div id="rd-gap" class="rd-gap"><div class="xp-skel"></div><div class="xp-skel"></div><div class="xp-skel"></div></div></section>
+      <section class="pn"><h3>Your in-demand skills</h3>${str.length ? `<div class="rd-str">${m(str, ([k, n]) => `<span><b>${esc(k)}</b>${n} job${n > 1 ? "s" : ""}</span>`)}</div>` : '<p class="mu">Add skills to your profile to see how many open jobs ask for them.</p>'}</section>
+    </div>
   </div></div>`;
   }
   async function loadGap() {
@@ -3252,7 +3256,7 @@ ${filterDropdown("app-filter-date", "period", "Filter by date", { value: FV.peri
       location.replace("onboarding.html");
       return false;
     }
-  }, nav: [["dashboard", "\u25A6", "Dashboard", "Main"], ["jobs", "\u{1F4BC}", "Job Opportunities", "Main"], ["matches", "\u2B50", "AI Job Matches", "Main"], ["companies", "\u{1F3E2}", "Companies", "Main"], ["applications", "\u{1F4E8}", "My Applications", "Main"], ["offers", "\u{1F389}", "My Offers", "Main"], ["interviews", "\u{1F4C5}", "Interviews & Calendar", "Main"], ["profile", "\u{1F464}", "My Profile", "Profile"], ["projects", "\u{1F9E9}", "Projects", "Profile"], ["certificates", "\u{1F3C5}", "Certificates", "Profile"], ["builder", "\u{1F4C4}", "Resume Builder", "Profile"], ["resumeai", "\u{1F50D}", "Resume Analyzer", "Profile"], ["readiness", "\u{1F3AF}", "Skill Gap & Readiness", "Growth"], ["careers", "\u{1F9ED}", "Career Paths", "Growth"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Growth"], ["stats", "\u{1F4CA}", "Placement Stats", "Growth"], ["resources", "\u{1F4DA}", "Career Resources", "Growth"], ["notifications", "\u{1F514}", "Notifications", "Account"], ["help", "\u2753", "Help & FAQ", "Account"], ["settings", "\u2699\uFE0F", "Settings", "Account"]], al: { job: "jobs", track: "applications", test: "tests", result: "tests" }, views: V, to: "/portal.html?role=student", sp: "Search jobs", sv: "jobs", pf: "profile", user: ME, unread: () => db.nt.filter((x) => !x.rd).length };
+  }, nav: [["dashboard", "\u25A6", "Dashboard", "Overview"], ["profile", "\u{1F464}", "My Profile", "Profile"], ["projects", "\u{1F9E9}", "Projects", "Profile"], ["certificates", "\u{1F3C5}", "Certificates", "Profile"], ["builder", "\u{1F4C4}", "Resume Builder", "Profile"], ["resumeai", "\u{1F50D}", "Resume Analyzer", "Profile"], ["jobs", "\u{1F4BC}", "Job Opportunities", "Career & Placement"], ["matches", "\u2B50", "AI Job Matches", "Career & Placement"], ["companies", "\u{1F3E2}", "Companies", "Career & Placement"], ["applications", "\u{1F4E8}", "My Applications", "Career & Placement"], ["offers", "\u{1F389}", "My Offers", "Career & Placement"], ["interviews", "\u{1F4C5}", "Interviews & Calendar", "Career & Placement"], ["readiness", "\u{1F3AF}", "Skill Gap & Readiness", "Growth"], ["careers", "\u{1F9ED}", "Career Paths", "Growth"], ["tests", "\u{1F4DD}", "Aptitude Tests", "Growth"], ["stats", "\u{1F4CA}", "Placement Stats", "Growth"], ["resources", "\u{1F4DA}", "Career Resources", "Growth"], ["notifications", "\u{1F514}", "Notifications", "Account"], ["help", "\u2753", "Help & FAQ", "Account"], ["settings", "\u2699\uFE0F", "Settings", "Account"]], al: { job: "jobs", track: "applications", test: "tests", result: "tests" }, views: V, to: "/portal.html?role=student", sp: "Search jobs", sv: "jobs", pf: "profile", user: ME, unread: () => db.nt.filter((x) => !x.rd).length };
   start(CFG).then(() => {
     initShell(CFG);
     initChat();

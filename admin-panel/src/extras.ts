@@ -1,4 +1,4 @@
-/* New admin pages: Interview Schedule, Placement Drives, Placed Students, Activity Log. */
+/* New admin pages: Interview Schedule, Placement Drives, Placed Students. */
 import {$, esc, m, db, api, call, ok, co, job, stu, avatar, fd, ago, left, pkmax, offer, fld, sel, head, modal, ask, toast, media, FV, ui, A, DEPTS} from './core';
 import type {Drive, Student} from './types';
 
@@ -221,43 +221,5 @@ A.plCsv = () => {
   if (FV.tab === 'pending') download('students-yet-to-be-placed.csv', [['Name', 'Email', 'Phone', 'Department', 'Percentage', 'Applications'], ...db.st.filter(s => s.ob && !pl.has(s.id)).map(s => [s.n, s.e, s.ph, s.d, s.pct, db.apps.filter(a => a.s == s.id).length])]);
   else download('placed-students.csv', [['Name', 'Email', 'Department', 'Company', 'Role', 'Package', 'Selected on'], ...offers().map(o => [o.s.n, o.s.e, o.s.d, o.company, o.role, o.pk, fd(o.at)])]);
 };
-
-/* ================================================================ ACTIVITY LOG */
-const CATS: [string, string, (t: string) => boolean][] = [
-  ['Drives', 'flag', t => /^Drive /.test(t) || /registered for/.test(t)],
-  ['Interviews', 'users', t => /(scheduled|rescheduled|cancelled) for/.test(t)],
-  ['Applications', 'cal', t => /^New application|withdrew|application/i.test(t)],
-  ['Jobs', 'build', t => /^Job posted|^Notified/.test(t)],
-  ['Students', 'users', t => /^New student/.test(t)],
-  ['Resources', 'cal', t => /^Career resource/.test(t)],
-  ['Messages', 'search', t => /^Contact message/.test(t)],
-];
-const catOf = (t: string) => (CATS.find(c => c[2](t)) || ['Other'])[0];
-let logItems: {id: number; t: string; tm: number; rd: number}[] = [];
-
-function logList() {
-  const q = (FV.q || '').toLowerCase().trim(), c = FV.cat || '';
-  const list = logItems.filter(x => (!c || catOf(x.t) === c) && (!q || x.t.toLowerCase().includes(q)));
-  if (!list.length) return empty('No activity found', 'Try another category or search term.', I.trend);
-  const groups = new Map<string, typeof list>();
-  list.forEach(x => { const k = dayKey(x.tm); groups.set(k, [...(groups.get(k) || []), x]); });
-  return [...groups].map(([k, items]) => `<section class="xa-day"><h3>${esc(dayLabel(k))}<small>${items.length}</small></h3><div class="xa-log">${m(items, x => `<div class="xa-ev"><i class="c-${catOf(x.t).toLowerCase()}">${svg(I[(CATS.find(z => z[0] === catOf(x.t)) || [0, 'trend'])[1] as 'trend'] || I.trend)}</i><div><p>${esc(x.t)}</p><small>${esc(catOf(x.t))} · ${new Date(x.tm).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit'})}</small></div></div>`)}</div></section>`).join('');
-}
-
-export function renderActivity() {
-  FV.cat = ''; ui.LF = logList; logItems = db.na.slice().sort((a, b) => b.tm - a.tm);
-  queueMicrotask(async () => {
-    try {
-      const d = await api('GET', '/admin/activity') as {items: typeof logItems};
-      logItems = d.items; const box = $('#lst'); if (box) box.innerHTML = logList();
-      const n = $('#al-count'); if (n) n.textContent = String(logItems.length);
-    } catch { /* keep the 100 items that came with the page */ }
-  });
-  return `<div class="xa-page">${head('Activity Log', 'A record of everything that happens on the portal', `<button class="btn" data-a="logCsv">${svg(I.dl)}Export CSV</button>`)}
-  <div class="xa-bar"><div class="xa-search">${svg(I.search)}<input class="fl" name="q" type="search" placeholder="Search the log" aria-label="Search the log"></div><span class="mu"><b id="al-count">${logItems.length}</b> entries</span></div>
-  <div class="xa-seg wrap" role="group" aria-label="Category"><button class="fl on" data-n="cat" data-v="" type="button">All</button>${m(['Applications', 'Interviews', 'Drives', 'Jobs', 'Students', 'Resources', 'Messages', 'Other'], c => `<button class="fl" data-n="cat" data-v="${c}" type="button">${c}</button>`)}</div>
-  <div id="lst">${logList()}</div></div>`;
-}
-A.logCsv = () => download('activity-log.csv', [['Date', 'Category', 'Activity'], ...logItems.map(x => [new Date(x.tm).toLocaleString('en-IN'), catOf(x.t), x.t])]);
 
 void left;
