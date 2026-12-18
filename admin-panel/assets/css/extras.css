@@ -230,6 +230,7 @@
 .mc-page-number{width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:700;cursor:pointer}
 .mc-page-number.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}
 .mc-message-full{margin-top:14px;padding:15px;border:1px solid var(--ln);border-radius:14px;background:#faf9ff;white-space:pre-wrap;line-height:1.6}
+.md.mc-view-only .mf .btn.x{display:none}
 .mc-inquiry{display:grid;gap:10px;padding:14px 16px;border:1.5px solid var(--ln);border-radius:16px;background:#fff}
 .mc-inquiry.unread{border-left:4px solid var(--p);background:linear-gradient(90deg,var(--tint),#fff 24%)}
 .mc-inquiry-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}

@@ -297,7 +297,7 @@ A.mcFilter = (d: any) => {
 A.mcView = async (d: any) => {
   const item = msgs?.inquiries.find(x => x.id === Number(d.id));
   if (!item) return;
-  modal(`Message from ${esc(item.name)}`, `<p class="mu">${esc(item.email)} · ${new Date(item.at).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'})}</p><div class="mc-message-full">${esc(item.message)}</div>`, async () => {}, 'Close');
+  modal(`Message from ${esc(item.name)}`, `<p class="mu">${esc(item.email)} · ${new Date(item.at).toLocaleString('en-IN', {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'})}</p><div class="mc-message-full">${esc(item.message)}</div>`, async () => {}, 'Close', 'mc-view-only');
   if (item.read) return;
   try {
     await api('POST', `/admin/messages/${item.id}/read`);

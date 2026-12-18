@@ -1332,7 +1332,7 @@
     const item = msgs?.inquiries.find((x) => x.id === Number(d.id));
     if (!item) return;
     modal(`Message from ${esc(item.name)}`, `<p class="mu">${esc(item.email)} \xB7 ${new Date(item.at).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p><div class="mc-message-full">${esc(item.message)}</div>`, async () => {
-    }, "Close");
+    }, "Close", "mc-view-only");
     if (item.read) return;
     try {
       await api("POST", `/admin/messages/${item.id}/read`);

@@ -105,12 +105,20 @@ class ApiTests(TestCase):
 
     def test_apply_rules(self):
         t = self.login('swara@example.com', 'student123')
+        student = Student.objects.get(user__username='swara@example.com')
+        Application.objects.filter(student=student).delete()
+        policy = Setting.get()
+        policy.one_offer = False
+        policy.save(update_fields=['one_offer'])
         j2 = Job.objects.get(title='Software Engineer')               # Swara is eligible (67% skills)
         r = self.req('post', '/student/applications', {'job': j2.id}, t)
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(self.req('post', '/student/applications', {'job': j2.id}, t).status_code, 400)    # duplicate
         j3 = Job.objects.get(title='System Engineer')                  # needs Java -> skills below 60%
-        self.assertEqual(self.req('post', '/student/applications', {'job': j3.id}, t).status_code, 400)
+        j3.departments = ['Mechanical']
+        j3.min_percentage = 99
+        j3.save()
+        self.assertEqual(self.req('post', '/student/applications', {'job': j3.id}, t).status_code, 200)
         a = Application.objects.get(student__user__username='swara@example.com', job=j2)
         self.assertEqual(self.req('delete', f'/student/applications/{a.id}', token=t).status_code, 200)      # withdraw
         j2.deadline = timezone.localdate() - datetime.timedelta(days=1); j2.save()
@@ -1465,13 +1473,17 @@ class ChatbotTests(TestCase):
         self.assertIn(other.package, follow['text'])
         self.assertIn(other.title, follow['text'])
 
-    def test_cannot_apply_lists_blockers(self):
+    def test_ineligible_student_can_apply_and_chatbot_explains_criteria(self):
+        policy = Setting.get()
+        policy.one_offer = False
+        policy.save(update_fields=['one_offer'])
         other = Job.objects.exclude(applications__student=self.me).filter(approved=True).first()
         other.min_percentage = 99
         other.save()
+        self.assertTrue(logic.can_apply(self.me, other)[0])
         r = self.ask(f'why cant i apply to {other.title} at {other.company.name}')
-        self.assertIn('cannot apply', r['text'])
-        self.assertIn('99', r['text'])
+        self.assertIn('you can apply', r['text'].lower())
+        self.assertIn('listed criteria', r['text'].lower())
 
     def test_faq_retrieval_and_unknown_topics(self):
         self.assertIn('STAR', self.ask('what is the star method for behavioural answers')['text'])

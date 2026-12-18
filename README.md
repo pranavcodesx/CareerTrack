@@ -69,6 +69,7 @@ python manage.py test
 * `placement/logic.py` – **business rules**: eligibility check, apply rules, one-offer placement policy, status changes
 * `placement/views.py` – JSON API (`/api/...`), token login, validation
 * Application tracking uses saved status history (`Applied` → `In Review` → `Shortlisted` → `Interview` → `Selected`) with `Rejected` and `Closed` as terminal outcomes. Admins update stages from Applications and schedule interview rounds there; the student timeline reads those saved events and interview records.
+* Job eligibility is shown as guidance, not an application gate: students with a resume can apply to any approved, open job even if their department, marks, backlogs or skills do not match every listed criterion. Duplicate applications, expired deadlines, missing resumes and the configured one-offer policy are still enforced. Recruiters and the placement cell review each submitted application.
 * `placement/management/commands/seed_demo.py` – demo data
 * Frontend files call the API through `assets/js/core.js` (change `CT_API` there if the backend runs on another address).
 * Uploaded photos and resumes are stored in `backend/media/`.

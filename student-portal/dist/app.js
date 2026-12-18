@@ -110,11 +110,10 @@
     return { ok: !why.length, c, m: sm, miss, why };
   }
   function canApply(s, j) {
-    const e = elig(s, j), o = offer(s.id);
+    const o = offer(s.id);
     if (db.apps.some((a) => a.s == s.id && a.j == j.id)) return { ok: 0, m: "You have already applied." };
     if (left(j.dl) < 0) return { ok: 0, m: "The application deadline has passed." };
     if (!s.rs) return { ok: 0, m: "Upload your resume to apply." };
-    if (!e.ok) return { ok: 0, m: e.why[0] + "." };
     if (db.pol.one && o && pkmax(j.pk) < o * db.pol.dream) return { ok: 0, m: `You are already placed (\u20B9${o} LPA). Only dream offers (${db.pol.dream}x or more) are open to you.` };
     return { ok: 1, m: "" };
   }
@@ -1511,7 +1510,7 @@ ${customSelect("c", "Company", companyOptions)}${customSelect("ty1", "Job type",
 <section class="jd-sec" id="jd-overview"><h2>${ico("info")}Job overview</h2><p>${esc(c.n)} is hiring ${/^[aeiou]/i.test(j.t) ? "an" : "a"} ${esc(j.t)} for its ${esc(j.l)} office. This is a ${esc(j.ty.toLowerCase())} role open to students from ${esc(j.d.join(", "))} who meet the eligibility criteria below.</p>
 <div class="jd-tiles"><div>${ico("layers")}<small>Experience</small><b>${esc(j.ex || "Freshers")}</b></div><div>${ico("cap")}<small>Qualification</small><b>${esc(j.ql || j.d.join(", "))}</b></div><div>${ico("rupee")}<small>Salary package</small><b>${esc(j.pk)}</b></div><div>${ico("pin")}<small>Location</small><b>${esc(j.l)}</b></div></div>
 <h3>${ico("code")}Key skills required</h3><div class="jd-skills">${m(skills, (k, i) => `<span class="${D.has(s, k) ? "ok" : ""}${i >= show ? " x" : ""}">${D.has(s, k) ? "\u2713 " : ""}${esc(k)}</span>`)}${skills.length > show ? `<button type="button" class="jd-more" data-a="jmore" data-label="+${skills.length - show} more">+${skills.length - show} more</button>` : ""}</div></section>
-<section class="jd-sec" id="jd-eligibility"><h2>${ico("check")}Eligibility</h2><div class="res ${e.ok ? "ok" : "no"}">${e.ok ? "\u2714 You are eligible for this job" : "\u2716 Not eligible yet: " + esc(e.why.join(" \xB7 "))}</div>
+<section class="jd-sec" id="jd-eligibility"><h2>${ico("check")}Eligibility</h2><div class="res ${e.ok ? "ok" : "no"}">${e.ok ? "\u2714 You meet the listed criteria" : "\u2716 Your profile does not meet all listed criteria. You can still apply; the recruiter and placement cell will review your application."}</div>
 <ul class="jd-crit">${crit(e.c.cr, "Department", esc(j.d.join(", ")), esc(s.d))}${crit(e.c.pc, "Graduation %", "Min " + j.min + "%", s.pct + "%")}${j.m10 ? crit(e.c.p10, "10th %", "Min " + j.m10 + "%", (s.p10 || 0) + "%") : ""}${j.m12 ? crit(e.c.p12, "12th / diploma %", "Min " + j.m12 + "%", (s.p12 || 0) + "%") : ""}${crit(e.c.bk, "Backlogs", "Max " + (j.mb || 0), String(s.bk || 0))}${crit(e.c.sk, "Skills match", "At least 60%", e.m + "%")}</ul>
 ${e.miss.length ? `<p class="jd-miss">Missing skills: ${esc(e.miss.join(", "))}. <a href="#/skills"><b>Add skills to your profile</b></a></p>` : ""}</section>
 <section class="jd-sec" id="jd-description"><h2>${ico("list")}Job description</h2>${points.length > 1 ? `<ul class="jd-points">${m(points, (p) => `<li>${esc(p)}</li>`)}</ul>` : `<p>${esc(points[0] || "The company has not added a description yet.")}</p>`}</section>
@@ -2629,7 +2628,7 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
     return [
       ["Getting started", "How do I complete my profile?", 'Open <a href="#/profile">My Profile</a> and fill each tab: Personal Info, Academic Details, Skills &amp; Interests and Resume &amp; Documents. A complete profile unlocks job eligibility and raises your <a href="#/readiness">readiness score</a>.'],
       ["Getting started", "Which resume formats can I upload?", 'PDF, DOC or DOCX up to 5 MB. No resume yet? Create one in the <a href="#/builder">Resume Builder</a>, download it as a PDF and upload it in My Profile.'],
-      ["Applications", "Why can I not apply to a job?", "The Apply button is blocked when: your department is not eligible, your percentage, 10th or 12th marks are below the minimum, your backlogs are above the limit, your skill match is under 60%, the deadline has passed, you have not uploaded a resume" + (pol.one ? ", or the placement policy applies to you" : "") + ". The job page lists the exact reason."],
+      ["Applications", "Why can I not apply to a job?", "Not meeting the listed department, marks, backlog or skill criteria does not block your application; the recruiter and placement cell review it. Apply before the deadline and upload your resume. You cannot apply twice to the same job" + (pol.one ? ", and the campus one-offer policy may restrict some applications" : "") + "."],
       ["Applications", "What do the application stages mean?", 'Applied, then In Review, then Shortlisted, then Interview, then Selected. Rejected and Closed are final outcomes. Open <a href="#/applications">My Applications</a> and tap Track to see the full timeline.'],
       ["Applications", "Can I withdraw an application?", "Yes. Open My Applications and choose Withdraw. You can apply again before the deadline."],
       ["Eligibility & policy", "How is the skill match calculated?", "It is the share of the job&rsquo;s required skills that you have listed. You need at least 60% to be eligible, so keep your skills updated."],
@@ -3238,9 +3237,9 @@ ${filterDropdown("app-filter-date", "period", "Filter by date", { value: FV.peri
   };
   A.refreshApps = () => call("GET", "/student/bootstrap", void 0, "Applications refreshed");
   A.apply = (d) => {
-    const s = ME(), j = job(d.id), c = canApply(s, j);
+    const s = ME(), j = job(d.id), c = canApply(s, j), e = elig(s, j);
     if (!c.ok) return toast(c.m);
-    modal("Submit application", `<p>You are applying for <b>${esc(j.t)}</b> at <b>${esc(co(j.c).n)}</b>.</p><p class="mu" style="margin-top:8px">Your profile and resume (${esc(s.rs)}) will be shared with the placement cell. You can withdraw until you are shortlisted.</p>`, async () => ok(await call("POST", "/student/applications", { job: j.id }, "Application submitted")), "Submit application");
+    modal("Submit application", `<p>You are applying for <b>${esc(j.t)}</b> at <b>${esc(co(j.c).n)}</b>.</p>${e.ok ? "" : `<p class="mu" style="margin-top:8px">Your profile does not currently meet all listed job criteria. You can still apply; the recruiter and placement cell will review your application.</p>`}<p class="mu" style="margin-top:8px">Your profile and resume (${esc(s.rs)}) will be shared with the placement cell. You can withdraw until you are shortlisted.</p>`, async () => ok(await call("POST", "/student/applications", { job: j.id }, "Application submitted")), "Submit application");
   };
   A.wd = (d) => ask("Withdraw this application? You can apply again before the deadline.", async () => {
     if (await call("DELETE", "/student/applications/" + d.id, void 0, "Application withdrawn", false)) {

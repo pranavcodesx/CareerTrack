@@ -193,12 +193,15 @@ def _eligibility(student, low, ctx):
     mine = Application.objects.filter(student=student, job=j).first()
     if mine:
         return _out(f'You have already applied to **{j.title}** at {j.company.name}. Current status: **{mine.status}**.', [_card('Track this application', '', f'#/track/{mine.id}', mine.status)], ['Next interview', 'Recommend jobs for me'], ctx)
-    ok, why = logic.can_apply(student, j)
-    if ok:
-        return _out(f'Yes, you can apply to **{j.title}** at {j.company.name}. Your skill match is **{e["match"]}%** and you meet every rule. {_days(j)} day(s) left.', [_job_card(j, 'Eligible')], ['What is the package?', 'Skills required'], ctx)
-    lines = [f'• {w}' for w in e['why']] or [f'• {why}']
-    tip = f'\nSkills to add: **{", ".join(e["missing"][:4])}**.' if e['missing'] else ''
-    return _out(f'You cannot apply to **{j.title}** at {j.company.name} right now:\n' + '\n'.join(lines) + tip, [_job_card(j, 'Not eligible')], ['What skills should I learn?', 'Recommend jobs for me'], ctx)
+    can_submit, blocker = logic.can_apply(student, j)
+    if not can_submit:
+        note = (f' You do not meet all listed criteria ({"; ".join(e["why"])}), but that alone does not block applying.'
+                if not e['ok'] else '')
+        return _out(f'You cannot apply to **{j.title}** at {j.company.name} right now: {blocker}{note}', [_job_card(j, 'Not eligible' if not e['ok'] else 'Eligible')], ['What skills should I learn?', 'Recommend jobs for me'], ctx)
+    if e['ok']:
+        return _out(f'Yes, you can apply to **{j.title}** at {j.company.name}. Your skill match is **{e["match"]}%** and you meet the listed criteria. {_days(j)} day(s) left.', [_job_card(j, 'Eligible')], ['What is the package?', 'Skills required'], ctx)
+    tip = f' Skills to add: **{", ".join(e["missing"][:4])}**.' if e['missing'] else ''
+    return _out(f'Yes, you can apply to **{j.title}** at {j.company.name}, even though your profile does not meet all listed criteria (skill match: **{e["match"]}%**). The recruiter and placement cell will review your application.{tip} {_days(j)} day(s) left.', [_job_card(j, 'Not eligible')], ['What skills should I learn?', 'Recommend jobs for me'], ctx)
 
 
 def _job_info(student, low, ctx):

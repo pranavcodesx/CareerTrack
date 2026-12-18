@@ -161,16 +161,13 @@ def rank_applicants(job):
 
 
 def can_apply(s, j):
-    """Returns (True, '') or (False, reason). Same order of rules as the front-end."""
+    """Eligibility is advisory; enforce only application, resume, deadline and placement-policy rules."""
     if Application.objects.filter(student=s, job=j).exists():
         return False, 'You have already applied.'
     if days_left(j) < 0:
         return False, 'The application deadline has passed.'
     if not s.resume:
         return False, 'Upload your resume to apply.'
-    e = eligibility(s, j)
-    if not e['ok']:
-        return False, e['why'][0] + '.'
     pol, o = Setting.get(), offer(s)
     if pol.one_offer and o and pk_max(j.package) < o * pol.dream_multiplier:
         return False, f'You are already placed (₹{o:g} LPA). Only dream offers ({pol.dream_multiplier:g}x or more) are open to you.'
