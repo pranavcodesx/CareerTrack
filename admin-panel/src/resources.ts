@@ -6,6 +6,28 @@ const TYPES=['Guide','Course','Template','Tool','Article','Study Material','Vide
 const list=():CareerResource[]=>db.resources||[];
 const fmt=n=>new Intl.NumberFormat('en-IN').format(n);
 const typeIcon=(r:CareerResource)=>{const ext=(r.fn||'').split('.').pop()?.toUpperCase();return ext|| (r.url?'LINK':r.ty.toUpperCase())};
+const droppedFiles=new WeakMap<HTMLInputElement,File>();
+
+function formatFileSize(size:number) {
+  if(size<1024)return `${size} B`;
+  if(size<1024*1024)return `${(size/1024).toFixed(1)} KB`;
+  return `${(size/(1024*1024)).toFixed(1)} MB`;
+}
+
+function showResourceFile(input:HTMLInputElement,file?:File) {
+  const upload=input.closest('.rm-upload'),dropzone=upload?.querySelector<HTMLElement>('.rm-dropzone'),selected=upload?.querySelector<HTMLElement>('.rm-selected-file');
+  if(!upload||!dropzone||!selected)return;
+  if(!file){selected.hidden=true;dropzone.hidden=false;return}
+  const ext=file.name.toLowerCase().split('.').pop()||'';
+  if(!['pdf','doc','docx','zip','mp4'].includes(ext)){toast('Choose a PDF, DOC, DOCX, ZIP or MP4 file.');input.value='';droppedFiles.delete(input);showResourceFile(input);return}
+  if(file.size>50*1024*1024){toast('Resource file must be under 50 MB.');input.value='';droppedFiles.delete(input);showResourceFile(input);return}
+  const icon=selected.querySelector<HTMLElement>('.rm-selected-icon'),name=selected.querySelector<HTMLElement>('.rm-selected-name'),size=selected.querySelector<HTMLElement>('.rm-selected-size');
+  if(icon)icon.textContent=ext.toUpperCase();
+  if(name)name.textContent=file.name;
+  if(size)size.textContent=formatFileSize(file.size);
+  dropzone.hidden=true;selected.hidden=false;
+  const url=$('input[name=url]');if(url)url.value='';
+}
 
 function tableRows(rows:CareerResource[]) {
   const page=pgr(rows,8);
@@ -30,32 +52,84 @@ export function renderResourceManagement() {
 function resourceForm(resource?:CareerResource) {
   const r=resource||({} as CareerResource);
   const fileInfo=r.file?`<div class="rm-current-file"><span class="rm-file has-file">${esc(typeIcon(r))}</span><span><b>${esc(r.fn)}</b><small>Current resource file</small></span><a href="${esc(media(r.file))}" target="_blank" rel="noopener noreferrer">Preview</a></div>`:'';
+  const titleLength=(r.t||'').length,descriptionLength=(r.ds||'').length;
   const body=`<div class="rm-modal-head"><span>▤</span><p>Share useful learning content with students.</p></div>
-<div class="rm-form-grid">${fld('Resource title *','t',r.t||'','text','required maxlength="160" placeholder="e.g. Resume Writing Guide"')}<label>Category *<select name="cat" required>${m(CATEGORIES,c=>`<option ${r.cat===c?'selected':''}>${esc(c)}</option>`)}</select></label>
+<div class="rm-form-grid"><label>Resource title *<input name="t" type="text" value="${esc(r.t||'')}" required maxlength="160" placeholder="e.g. Resume Writing Guide"><small class="rm-char-count">${titleLength}/160</small></label><label>Category *<select name="cat" required>${m(CATEGORIES,c=>`<option ${r.cat===c?'selected':''}>${esc(c)}</option>`)}</select></label>
 <label>Resource type *<select name="ty" required>${m(TYPES,t=>`<option ${r.ty===t?'selected':''}>${esc(t)}</option>`)}</select></label><label>Publication status *<select name="st"><option ${!r.st||r.st==='Draft'?'selected':''}>Draft</option><option ${r.st==='Published'?'selected':''}>Published</option></select></label>
-<label class="full">Description<textarea name="ds" rows="3" maxlength="2000" placeholder="What will students learn from this resource?">${esc(r.ds||'')}</textarea></label>
+<label class="full">Description<textarea name="ds" rows="3" maxlength="300" placeholder="What will students learn from this resource?">${esc(r.ds||'')}</textarea><small class="rm-char-count">${descriptionLength}/300</small></label>
 <label class="full">Tags <input name="tags" type="text" value="${esc((r.tags||[]).join(', '))}" maxlength="320" placeholder="Resume, Interview, Career"></label>
 <label class="full">Resource link <input name="url" type="url" value="${esc(r.url||'')}" maxlength="500" placeholder="https://..."><small>Use a link for courses, tools or articles hosted elsewhere.</small></label>
-<div class="full rm-upload">${fileInfo}<label>Upload file <input name="file" type="file" accept=".pdf,.doc,.docx,.zip,.mp4"><small>PDF, DOC, DOCX, ZIP or MP4 · up to 50 MB. Upload a file or provide a link.</small></label>${r.file?`<label class="rm-remove-file"><input type="checkbox" name="removeFile" value="1"> Remove current file (add a link first)</label>`:''}</div></div>`;
+<div class="full rm-upload">${fileInfo}<button type="button" class="rm-dropzone" aria-label="Drop a resource file here or browse">
+<span class="rm-upload-icon" aria-hidden="true">↑</span><span class="rm-drop-copy"><b>Drop file here or <span class="rm-browse">browse</span></b><small>PDF, DOC, DOCX, ZIP or MP4 · up to 50 MB</small></span></button>
+<input class="rm-file-input" name="file" type="file" accept=".pdf,.doc,.docx,.zip,.mp4" aria-label="Upload resource file">
+<div class="rm-selected-file" hidden aria-live="polite"><span class="rm-file rm-selected-icon"></span><span class="rm-selected-meta"><b class="rm-selected-name"></b><small class="rm-selected-size"></small></span><button type="button" class="rm-remove-selected" aria-label="Remove selected file">×</button></div>
+${r.file?`<label class="rm-remove-file"><input type="checkbox" name="removeFile" value="1"> Remove current file (add a link first)</label>`:''}</div></div>`;
   modal(resource?'Edit resource':'Add resource',body,async(values,form)=>{
     const fields=['t','ds','cat','ty','tags','url','st'];
-    const file=values.file instanceof File&&values.file.size?values.file:undefined;
+    const fileInput=$('input[name=file]',form) as HTMLInputElement;
+    const file=values.file instanceof File&&values.file.size?values.file:droppedFiles.get(fileInput);
+    const hasCurrentFile=Boolean(resource?.file&&values.removeFile!=='1');
+    if(values.st==='Published'&&!String(values.url||'').trim()&&!file&&!hasCurrentFile){toast('Please add a link or upload a file.');return false}
     let data:Record<string,string>|FormData=Object.fromEntries(fields.map(key=>[key,values[key]||'']));
     if(file){const formData=new FormData();fields.forEach(key=>formData.append(key,values[key]||''));formData.append('file',file);data=formData}
     if(values.removeFile==='1'&&!(data instanceof FormData))data.removeFile='1';
     return ok(await call(resource?'PUT':'POST',`/admin/resources${resource?'/'+resource.id:''}`,data,resource?'Resource updated':'Resource added'));
-  },resource?'Save changes':'Add resource','resource-modal');
+  },r.st==='Published'?'Publish resource':'Save draft','resource-modal');
 }
 
 A.resourceEdit=d=>resourceForm(d.id?list().find(r=>r.id==+d.id):undefined);
 A.resourceDelete=d=>ask('Delete this resource? Students will no longer be able to access it.',()=>call('DELETE',`/admin/resources/${d.id}`,undefined,'Resource deleted'));
 
 document.addEventListener('change',e=>{
-  const target=e.target as HTMLInputElement;
-  if(target.matches('.rm-upload input[type=file]')&&target.files?.[0]){
-    const file=target.files[0],ext=file.name.toLowerCase().split('.').pop()||'';
-    if(!['pdf','doc','docx','zip','mp4'].includes(ext)){toast('Choose a PDF, DOC, DOCX, ZIP or MP4 file.');target.value='';return}
-    if(file.size>50*1024*1024){toast('Resource file must be under 50 MB.');target.value='';}
-    else {const url=$('input[name=url]');if(url)url.value='';}
+  const target=e.target;
+  if(target instanceof HTMLSelectElement&&target.matches('.resource-modal select[name=st]')){
+    const submit=target.form?.querySelector<HTMLButtonElement>('.mf .btn.fill');
+    if(submit)submit.textContent=target.value==='Published'?'Publish resource':'Save draft';
   }
+  if(target instanceof HTMLInputElement&&target.matches('.rm-upload input[type=file]')){
+    droppedFiles.delete(target);
+    showResourceFile(target,target.files?.[0]);
+  }
+});
+
+document.addEventListener('input',e=>{
+  const target=e.target;
+  if(!(target instanceof HTMLInputElement||target instanceof HTMLTextAreaElement)||!target.closest('.resource-modal')||!['t','ds'].includes(target.name))return;
+  const counter=target.parentElement?.querySelector<HTMLElement>('.rm-char-count');
+  if(counter)counter.textContent=`${target.value.length}/${target.maxLength}`;
+});
+
+document.addEventListener('click',e=>{
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  const browse=target.closest('.rm-browse'),remove=target.closest('.rm-remove-selected');
+  if(browse){e.preventDefault();e.stopPropagation();(browse.closest('.rm-upload')?.querySelector<HTMLInputElement>('input[type=file]'))?.click();return}
+  if(remove){
+    const upload=remove.closest('.rm-upload'),input=upload?.querySelector<HTMLInputElement>('input[type=file]');
+    if(input){input.value='';droppedFiles.delete(input);showResourceFile(input)}
+    return;
+  }
+  const dropzone=target.closest('.rm-dropzone');
+  if(dropzone)dropzone.parentElement?.querySelector<HTMLInputElement>('input[type=file]')?.click();
+});
+
+document.addEventListener('dragover',e=>{
+  const target=e.target;
+  if(target instanceof Element&&target.closest('.rm-dropzone')){e.preventDefault();target.closest('.rm-dropzone')?.classList.add('is-dragging')}
+});
+
+document.addEventListener('dragleave',e=>{
+  const target=e.target;
+  if(target instanceof Element&&target.matches('.rm-dropzone')&&!target.contains(e.relatedTarget as Node|null))target.classList.remove('is-dragging');
+});
+
+document.addEventListener('drop',e=>{
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  const dropzone=target.closest<HTMLElement>('.rm-dropzone');
+  if(!dropzone)return;
+  e.preventDefault();dropzone.classList.remove('is-dragging');
+  const input=dropzone.querySelector<HTMLInputElement>('input[type=file]');
+  const file=e.dataTransfer?.files[0];
+  if(input&&file){droppedFiles.set(input,file);showResourceFile(input,file)}
 });

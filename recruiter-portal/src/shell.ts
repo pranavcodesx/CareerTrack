@@ -5,6 +5,8 @@ import {$, $$, S, esc, ROLE, db, navIcon, ini, media} from './core';
 import type {AppConfig} from './types';
 
 type Theme = 'light' | 'dark' | 'auto';
+type ThemeOrigin = {x: number; y: number};
+type ViewTransitionDocument = Document & {startViewTransition?: (update: () => void) => {finished: Promise<void>}};
 
 const SHELL: Record<string, {bottom: string[]; short: Record<string, string>; detail: Record<string, string>}> = {
   student: {
@@ -38,6 +40,25 @@ const svg = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${pa
 
 /* ---------------------------------------------------------------- theme */
 const dark = matchMedia('(prefers-color-scheme: dark)');
+let themeTransitionId = 0;
+function transitionTheme(update: () => void, origin?: ThemeOrigin) {
+  const doc = document as ViewTransitionDocument;
+  if (!origin || matchMedia('(prefers-reduced-motion: reduce)').matches || !doc.startViewTransition) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  const id = ++themeTransitionId;
+  root.style.setProperty('--theme-origin-x', `${origin.x}px`);
+  root.style.setProperty('--theme-origin-y', `${origin.y}px`);
+  const transition = doc.startViewTransition(update);
+  const clearOrigin = () => {
+    if (id !== themeTransitionId) return;
+    root.style.removeProperty('--theme-origin-x');
+    root.style.removeProperty('--theme-origin-y');
+  };
+  void transition.finished.then(clearOrigin, clearOrigin);
+}
 export const getTheme = (): Theme => {
   const t = S.get(`theme_${ROLE}`, 'light');
   return t === 'light' || t === 'dark' ? t : 'auto';
@@ -49,9 +70,9 @@ export function applyTheme(t: Theme = getTheme()) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', effective === 'dark' ? '#0f0d1f' : '#f5f3ff');
   $$('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
 }
-export function setTheme(t: Theme) {
+export function setTheme(t: Theme, origin?: ThemeOrigin) {
   S.set(`theme_${ROLE}`, t);
-  applyTheme(t);
+  transitionTheme(() => applyTheme(t), origin);
 }
 dark.addEventListener?.('change', () => { if (getTheme() === 'auto') applyTheme('auto'); });
 
@@ -163,7 +184,14 @@ export function initShell(c: AppConfig) {
     if (t.closest('[data-more]')) openMore();
   });
 
-  $('#theme-btn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  $('#theme-btn').onclick = event => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const rect = button.getBoundingClientRect();
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', {
+      x: event.clientX || rect.left + rect.width / 2,
+      y: event.clientY || rect.top + rect.height / 2,
+    });
+  };
 
   const mSearch = $('#m-search');
   if (mSearch) mSearch.onclick = () => {

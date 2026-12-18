@@ -303,7 +303,7 @@ class AptitudeTest(models.Model):
     duration = models.PositiveIntegerField(default=30)                   # minutes
     pass_percent = models.PositiveIntegerField(default=40)
     negative_marking = models.FloatField(default=0)                      # fraction of the question marks lost for a wrong answer
-    max_attempts = models.PositiveIntegerField(default=1)
+    max_attempts = models.PositiveIntegerField(default=5)
     departments = models.JSONField(default=list, blank=True)             # empty = every department
     status = models.CharField(max_length=10, default='Draft')            # Draft or Published
     opens = models.DateTimeField(null=True, blank=True)

@@ -123,6 +123,15 @@ html:not([data-theme=dark]) .theme-btn .i-sun{display:none}
 }
 @keyframes ctSheet{from{transform:translateY(60px);opacity:0}}
 
+/* ---------- theme switch reveal */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:ctThemeReveal 680ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes ctThemeReveal{
+  from{clip-path:circle(0 at var(--theme-origin-x,50vw) var(--theme-origin-y,50vh))}
+  to{clip-path:circle(150vmax at var(--theme-origin-x,50vw) var(--theme-origin-y,50vh))}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+
 /* ---------- 6. dark mode */
 html[data-theme=dark]{
   color-scheme:dark;

@@ -24,8 +24,64 @@
   var next = params.get("next") || "";
   var studentNext = /^app\.html#\/[a-zA-Z0-9/_-]*$/.test(next) ? next : "";
   var api = window.CT_API || "/api";
+  var HERO = {
+    student: {
+      kicker: "STUDENT PORTAL",
+      title: "Your career,<br><span>moving forward.</span>",
+      copy: "Find opportunities, track your applications and prepare for the role you want \u2014 all in one place.",
+      points: [
+        ["\u2713", "Discover relevant roles", "Explore matches built around your profile"],
+        ["\u2713", "Manage every application", "Stay current from apply to interview"],
+        ["\u2713", "Prepare with purpose", "Build skills and practise with CareerBot"]
+      ],
+      artKicker: "YOUR CAREER JOURNEY",
+      status: "PLAN \xB7 PREPARE \xB7 GROW",
+      steps: ["Discover", "Prepare", "Apply"],
+      artCopy: "A simple path from search to opportunity."
+    },
+    admin: {
+      kicker: "ADMIN PORTAL",
+      title: "A clearer view of<br><span>campus placements.</span>",
+      copy: "Coordinate students, employers and placement activity from one reliable workspace.",
+      points: [
+        ["\u2713", "Manage the full cycle", "Keep students, jobs and employers connected"],
+        ["\u2713", "Coordinate each stage", "Review applications and campus activity"],
+        ["\u2713", "Make informed decisions", "Use clear reports to guide your team"]
+      ],
+      artKicker: "PLACEMENT MANAGEMENT",
+      status: "CONNECTED WORKFLOW",
+      steps: ["Connect", "Coordinate", "Measure"],
+      artCopy: "Keep people, processes and outcomes in view."
+    },
+    recruiter: {
+      kicker: "RECRUITER PORTAL",
+      title: "Find the right talent.<br><span>Make hiring simpler.</span>",
+      copy: "Discover campus candidates, manage interviews and stay aligned with placement teams.",
+      points: [
+        ["\u2713", "Review qualified candidates", "See applicants and their strengths"],
+        ["\u2713", "Keep hiring on schedule", "Shortlist and organise interviews"],
+        ["\u2713", "Work closely with campus", "Coordinate roles and approvals"]
+      ],
+      artKicker: "HIRING WORKFLOW",
+      status: "CAMPUS HIRING",
+      steps: ["Discover", "Interview", "Hire"],
+      artCopy: "A focused process from first review to decision."
+    }
+  };
   function updateRole(nextRole) {
     role = nextRole;
+    document.body.dataset.role = role;
+    const hero = HERO[role];
+    $("#hero-kicker").textContent = hero.kicker;
+    $("#welcome").innerHTML = hero.title;
+    $("#hero-copy").textContent = hero.copy;
+    $("#hero-points").innerHTML = hero.points.map((point) => `<div><span class="point-icon">${point[0]}</span><span><b>${point[1]}</b><small>${point[2]}</small></span></div>`).join("");
+    $("#art-kicker").textContent = hero.artKicker;
+    $(".art-status span").textContent = hero.status;
+    $("#art-step-one").textContent = hero.steps[0];
+    $("#art-step-two").textContent = hero.steps[1];
+    $("#art-step-three").textContent = hero.steps[2];
+    $("#art-copy").textContent = hero.artCopy;
     document.querySelectorAll("[data-role]").forEach((button) => {
       const selected = button.dataset.role === role;
       button.classList.toggle("selected", selected);

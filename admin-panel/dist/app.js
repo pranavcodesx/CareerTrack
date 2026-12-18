@@ -760,6 +760,25 @@
   };
   var svg2 = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   var dark = matchMedia("(prefers-color-scheme: dark)");
+  var themeTransitionId = 0;
+  function transitionTheme(update, origin) {
+    const doc = document;
+    if (!origin || matchMedia("(prefers-reduced-motion: reduce)").matches || !doc.startViewTransition) {
+      update();
+      return;
+    }
+    const root = document.documentElement;
+    const id = ++themeTransitionId;
+    root.style.setProperty("--theme-origin-x", `${origin.x}px`);
+    root.style.setProperty("--theme-origin-y", `${origin.y}px`);
+    const transition = doc.startViewTransition(update);
+    const clearOrigin = () => {
+      if (id !== themeTransitionId) return;
+      root.style.removeProperty("--theme-origin-x");
+      root.style.removeProperty("--theme-origin-y");
+    };
+    void transition.finished.then(clearOrigin, clearOrigin);
+  }
   var getTheme = () => {
     const t = S.get(`theme_${ROLE}`, "light");
     return t === "light" || t === "dark" ? t : "auto";
@@ -771,10 +790,12 @@
     document.querySelector("meta[name=theme-color]")?.setAttribute("content", effective === "dark" ? "#0f0d1f" : "#f5f3ff");
     $$("[data-set-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === t)));
   }
-  function setTheme(t) {
+  function setTheme(t, origin) {
     S.set(`theme_${ROLE}`, t);
-    applyTheme(t);
-    if (ROLE === "admin") charts();
+    transitionTheme(() => {
+      applyTheme(t);
+      if (ROLE === "admin") charts();
+    }, origin);
   }
   dark.addEventListener?.("change", () => {
     if (getTheme() === "auto") applyTheme("auto");
@@ -884,7 +905,14 @@
       navigator.vibrate?.(6);
       if (t.closest("[data-more]")) openMore();
     });
-    $("#theme-btn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    $("#theme-btn").onclick = (event) => {
+      const button = event.currentTarget;
+      const rect = button.getBoundingClientRect();
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", {
+        x: event.clientX || rect.left + rect.width / 2,
+        y: event.clientY || rect.top + rect.height / 2
+      });
+    };
     const mSearch = $("#m-search");
     if (mSearch) mSearch.onclick = () => {
       const root = openSheet(`<form class="sh-search" role="search"><label class="sr-only" for="sh-q">${esc(c.sp)}</label>
@@ -1047,7 +1075,7 @@
   }
   var testForm = (t) => `<div class="fg2">${fld("Test title", "t", t?.title || "", "text", 'maxlength="140" required placeholder="General Aptitude Test"')}${sel("Category", "cat", ["Aptitude", "Technical", "Verbal", "Mixed"], t?.cat || "Aptitude")}
   ${fld("Duration (minutes)", "dur", t?.dur ?? 30, "number", 'min="1" max="240" required')}${fld("Pass mark (%)", "pass", t?.pass ?? 40, "number", 'min="0" max="100" required')}
-  ${fld("Negative marking (0 to 1)", "neg", t?.neg ?? 0, "number", 'min="0" max="1" step="0.05"')}${fld("Attempts allowed", "max", t?.max ?? 1, "number", 'min="1" max="10"')}
+  ${fld("Negative marking (0 to 1)", "neg", t?.neg ?? 0, "number", 'min="0" max="1" step="0.05"')}${fld("Attempts allowed", "max", t?.max ?? 5, "number", 'min="1" max="10"')}
   ${fld("Opens at (optional)", "opens", toLocal(t?.opens || 0), "datetime-local")}${fld("Closes at (optional)", "closes", toLocal(t?.closes || 0), "datetime-local")}</div>
   <fieldset class="xa-deps"><legend>Open to departments <small>(none selected = everyone)</small></legend>${m(DEPTS, (x) => `<label class="xa-ck"><input type="checkbox" name="dep" value="${esc(x)}" ${t?.d.includes(x) ? "checked" : ""}><span>${esc(x)}</span></label>`)}</fieldset>
   <label>Description<textarea name="ds" rows="3" maxlength="800" placeholder="What the test covers and any instructions">${esc(t?.ds || "")}</textarea></label>`;
@@ -1317,6 +1345,44 @@
     const ext = (r.fn || "").split(".").pop()?.toUpperCase();
     return ext || (r.url ? "LINK" : r.ty.toUpperCase());
   };
+  var droppedFiles = /* @__PURE__ */ new WeakMap();
+  function formatFileSize(size) {
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  function showResourceFile(input, file) {
+    const upload = input.closest(".rm-upload"), dropzone = upload?.querySelector(".rm-dropzone"), selected = upload?.querySelector(".rm-selected-file");
+    if (!upload || !dropzone || !selected) return;
+    if (!file) {
+      selected.hidden = true;
+      dropzone.hidden = false;
+      return;
+    }
+    const ext = file.name.toLowerCase().split(".").pop() || "";
+    if (!["pdf", "doc", "docx", "zip", "mp4"].includes(ext)) {
+      toast("Choose a PDF, DOC, DOCX, ZIP or MP4 file.");
+      input.value = "";
+      droppedFiles.delete(input);
+      showResourceFile(input);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast("Resource file must be under 50 MB.");
+      input.value = "";
+      droppedFiles.delete(input);
+      showResourceFile(input);
+      return;
+    }
+    const icon = selected.querySelector(".rm-selected-icon"), name = selected.querySelector(".rm-selected-name"), size = selected.querySelector(".rm-selected-size");
+    if (icon) icon.textContent = ext.toUpperCase();
+    if (name) name.textContent = file.name;
+    if (size) size.textContent = formatFileSize(file.size);
+    dropzone.hidden = true;
+    selected.hidden = false;
+    const url = $("input[name=url]");
+    if (url) url.value = "";
+  }
   function tableRows(rows2) {
     const page = pgr(rows2, 8);
     return rows2.length ? `<div class="tw rm-table"><table><thead><tr><th>#</th><th>Title</th><th>Category</th><th>Type</th><th>Downloads</th><th>Uploaded on</th><th>Status</th><th>Actions</th></tr></thead><tbody>${m(page.rows, (r, i) => `<tr><td>${page.o + i + 1}</td><td><span class="rm-title"><i class="rm-file ${r.file ? "has-file" : "has-link"}">${esc(typeIcon(r))}</i><span><b>${esc(r.t)}</b>${r.tags?.length ? `<small>${esc(r.tags.slice(0, 3).join(" \xB7 "))}</small>` : ""}</span></span></td><td>${esc(r.cat)}</td><td>${esc(r.ty)}</td><td>${fmt(r.dl || 0)}</td><td>${r.up ? fd(r.up) : "\u2014"}</td><td><span class="rm-status ${r.st.toLowerCase()}">${esc(r.st)}</span></td><td><div class="rm-actions">${r.file || r.url ? `<a class="ib" href="${esc(media(r.file) || r.url)}" target="_blank" rel="noopener noreferrer" aria-label="Preview ${esc(r.t)}">\u25C9</a>` : ""}<button class="ib" data-a="resourceEdit" data-id="${r.id}" aria-label="Edit ${esc(r.t)}">\u270F\uFE0F</button><button class="ib dn" data-a="resourceDelete" data-id="${r.id}" aria-label="Delete ${esc(r.t)}">\u{1F5D1}</button></div></td></tr>`)}</tbody></table></div>${page.bar}` : '<div class="emp rm-empty">No resources match these filters. Add a resource or adjust your search.</div>';
@@ -1337,16 +1403,27 @@
   function resourceForm(resource) {
     const r = resource || {};
     const fileInfo = r.file ? `<div class="rm-current-file"><span class="rm-file has-file">${esc(typeIcon(r))}</span><span><b>${esc(r.fn)}</b><small>Current resource file</small></span><a href="${esc(media(r.file))}" target="_blank" rel="noopener noreferrer">Preview</a></div>` : "";
+    const titleLength = (r.t || "").length, descriptionLength = (r.ds || "").length;
     const body = `<div class="rm-modal-head"><span>\u25A4</span><p>Share useful learning content with students.</p></div>
-<div class="rm-form-grid">${fld("Resource title *", "t", r.t || "", "text", 'required maxlength="160" placeholder="e.g. Resume Writing Guide"')}<label>Category *<select name="cat" required>${m(CATEGORIES, (c) => `<option ${r.cat === c ? "selected" : ""}>${esc(c)}</option>`)}</select></label>
+<div class="rm-form-grid"><label>Resource title *<input name="t" type="text" value="${esc(r.t || "")}" required maxlength="160" placeholder="e.g. Resume Writing Guide"><small class="rm-char-count">${titleLength}/160</small></label><label>Category *<select name="cat" required>${m(CATEGORIES, (c) => `<option ${r.cat === c ? "selected" : ""}>${esc(c)}</option>`)}</select></label>
 <label>Resource type *<select name="ty" required>${m(TYPES, (t) => `<option ${r.ty === t ? "selected" : ""}>${esc(t)}</option>`)}</select></label><label>Publication status *<select name="st"><option ${!r.st || r.st === "Draft" ? "selected" : ""}>Draft</option><option ${r.st === "Published" ? "selected" : ""}>Published</option></select></label>
-<label class="full">Description<textarea name="ds" rows="3" maxlength="2000" placeholder="What will students learn from this resource?">${esc(r.ds || "")}</textarea></label>
+<label class="full">Description<textarea name="ds" rows="3" maxlength="300" placeholder="What will students learn from this resource?">${esc(r.ds || "")}</textarea><small class="rm-char-count">${descriptionLength}/300</small></label>
 <label class="full">Tags <input name="tags" type="text" value="${esc((r.tags || []).join(", "))}" maxlength="320" placeholder="Resume, Interview, Career"></label>
 <label class="full">Resource link <input name="url" type="url" value="${esc(r.url || "")}" maxlength="500" placeholder="https://..."><small>Use a link for courses, tools or articles hosted elsewhere.</small></label>
-<div class="full rm-upload">${fileInfo}<label>Upload file <input name="file" type="file" accept=".pdf,.doc,.docx,.zip,.mp4"><small>PDF, DOC, DOCX, ZIP or MP4 \xB7 up to 50 MB. Upload a file or provide a link.</small></label>${r.file ? `<label class="rm-remove-file"><input type="checkbox" name="removeFile" value="1"> Remove current file (add a link first)</label>` : ""}</div></div>`;
+<div class="full rm-upload">${fileInfo}<button type="button" class="rm-dropzone" aria-label="Drop a resource file here or browse">
+<span class="rm-upload-icon" aria-hidden="true">\u2191</span><span class="rm-drop-copy"><b>Drop file here or <span class="rm-browse">browse</span></b><small>PDF, DOC, DOCX, ZIP or MP4 \xB7 up to 50 MB</small></span></button>
+<input class="rm-file-input" name="file" type="file" accept=".pdf,.doc,.docx,.zip,.mp4" aria-label="Upload resource file">
+<div class="rm-selected-file" hidden aria-live="polite"><span class="rm-file rm-selected-icon"></span><span class="rm-selected-meta"><b class="rm-selected-name"></b><small class="rm-selected-size"></small></span><button type="button" class="rm-remove-selected" aria-label="Remove selected file">\xD7</button></div>
+${r.file ? `<label class="rm-remove-file"><input type="checkbox" name="removeFile" value="1"> Remove current file (add a link first)</label>` : ""}</div></div>`;
     modal(resource ? "Edit resource" : "Add resource", body, async (values, form) => {
       const fields = ["t", "ds", "cat", "ty", "tags", "url", "st"];
-      const file = values.file instanceof File && values.file.size ? values.file : void 0;
+      const fileInput = $("input[name=file]", form);
+      const file = values.file instanceof File && values.file.size ? values.file : droppedFiles.get(fileInput);
+      const hasCurrentFile = Boolean(resource?.file && values.removeFile !== "1");
+      if (values.st === "Published" && !String(values.url || "").trim() && !file && !hasCurrentFile) {
+        toast("Please add a link or upload a file.");
+        return false;
+      }
       let data = Object.fromEntries(fields.map((key) => [key, values[key] || ""]));
       if (file) {
         const formData = new FormData();
@@ -1356,26 +1433,72 @@
       }
       if (values.removeFile === "1" && !(data instanceof FormData)) data.removeFile = "1";
       return ok(await call(resource ? "PUT" : "POST", `/admin/resources${resource ? "/" + resource.id : ""}`, data, resource ? "Resource updated" : "Resource added"));
-    }, resource ? "Save changes" : "Add resource", "resource-modal");
+    }, r.st === "Published" ? "Publish resource" : "Save draft", "resource-modal");
   }
   A.resourceEdit = (d) => resourceForm(d.id ? list().find((r) => r.id == +d.id) : void 0);
   A.resourceDelete = (d) => ask("Delete this resource? Students will no longer be able to access it.", () => call("DELETE", `/admin/resources/${d.id}`, void 0, "Resource deleted"));
   document.addEventListener("change", (e) => {
     const target = e.target;
-    if (target.matches(".rm-upload input[type=file]") && target.files?.[0]) {
-      const file = target.files[0], ext = file.name.toLowerCase().split(".").pop() || "";
-      if (!["pdf", "doc", "docx", "zip", "mp4"].includes(ext)) {
-        toast("Choose a PDF, DOC, DOCX, ZIP or MP4 file.");
-        target.value = "";
-        return;
+    if (target instanceof HTMLSelectElement && target.matches(".resource-modal select[name=st]")) {
+      const submit = target.form?.querySelector(".mf .btn.fill");
+      if (submit) submit.textContent = target.value === "Published" ? "Publish resource" : "Save draft";
+    }
+    if (target instanceof HTMLInputElement && target.matches(".rm-upload input[type=file]")) {
+      droppedFiles.delete(target);
+      showResourceFile(target, target.files?.[0]);
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) || !target.closest(".resource-modal") || !["t", "ds"].includes(target.name)) return;
+    const counter = target.parentElement?.querySelector(".rm-char-count");
+    if (counter) counter.textContent = `${target.value.length}/${target.maxLength}`;
+  });
+  document.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const browse = target.closest(".rm-browse"), remove = target.closest(".rm-remove-selected");
+    if (browse) {
+      e.preventDefault();
+      e.stopPropagation();
+      browse.closest(".rm-upload")?.querySelector("input[type=file]")?.click();
+      return;
+    }
+    if (remove) {
+      const upload = remove.closest(".rm-upload"), input = upload?.querySelector("input[type=file]");
+      if (input) {
+        input.value = "";
+        droppedFiles.delete(input);
+        showResourceFile(input);
       }
-      if (file.size > 50 * 1024 * 1024) {
-        toast("Resource file must be under 50 MB.");
-        target.value = "";
-      } else {
-        const url = $("input[name=url]");
-        if (url) url.value = "";
-      }
+      return;
+    }
+    const dropzone = target.closest(".rm-dropzone");
+    if (dropzone) dropzone.parentElement?.querySelector("input[type=file]")?.click();
+  });
+  document.addEventListener("dragover", (e) => {
+    const target = e.target;
+    if (target instanceof Element && target.closest(".rm-dropzone")) {
+      e.preventDefault();
+      target.closest(".rm-dropzone")?.classList.add("is-dragging");
+    }
+  });
+  document.addEventListener("dragleave", (e) => {
+    const target = e.target;
+    if (target instanceof Element && target.matches(".rm-dropzone") && !target.contains(e.relatedTarget)) target.classList.remove("is-dragging");
+  });
+  document.addEventListener("drop", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const dropzone = target.closest(".rm-dropzone");
+    if (!dropzone) return;
+    e.preventDefault();
+    dropzone.classList.remove("is-dragging");
+    const input = dropzone.querySelector("input[type=file]");
+    const file = e.dataTransfer?.files[0];
+    if (input && file) {
+      droppedFiles.set(input, file);
+      showResourceFile(input, file);
     }
   });
 
@@ -1558,7 +1681,8 @@ ${top.length ? `<div class="ad-company-list">${m(top, (c) => `<a class="ad-compa
       return head("Placement Reports", "Statistics from live application data", '<div class="acts reports-actions"><button class="btn" data-a="csv">Export CSV</button><button class="btn fill" onclick="print()">Print</button></div>') + `<div class="flt"><select class="fl" name="d" aria-label="Department"><option value="">All departments</option>${m(DEPTS, (d) => `<option>${d}</option>`)}</select></div><div id="lst">${ui.LF()}</div>`;
     },
     notifications() {
-      return head("Notifications", "Activity across the placement system", '<button class="btn nt-read-all" data-a="readAll">Mark all as read</button>') + (m(db.na.slice().sort((a, b) => b.tm - a.tm), (x) => `<button type="button" class="pn row nt ${x.rd ? "" : "un"}" data-a="readNote" data-id="${x.id}"><span class="ic" aria-hidden="true">\u{1F514}</span><span class="grow">${esc(x.t)}</span><small class="mu nt-state ${x.rd ? "" : "new"}">${x.rd ? "Seen" : "New"} \xB7 ${ago(x.tm)}</small></button>`) || empty("No notifications."));
+      const n = db.na.slice().sort((a, b) => b.tm - a.tm);
+      return head("Notifications", "Stay updated with latest activities", '<button class="btn nt-read-all" data-a="readAll">Mark all as read</button>') + (m(n, (x) => `<button type="button" class="pn row nt ${x.rd ? "" : "un"}" data-a="readNote" data-id="${x.id}"><span class="ic" aria-hidden="true">\u{1F514}</span><span class="grow">${esc(x.t)}</span><small class="mu nt-state ${x.rd ? "" : "new"}">${x.rd ? "Seen" : "New"} \xB7 ${ago(x.tm)}</small></button>`) || empty("You are all caught up."));
     },
     settings() {
       const a = db.admin, p = db.pol;

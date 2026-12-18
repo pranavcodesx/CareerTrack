@@ -245,7 +245,7 @@ def _test_fields(t, data):
     if not title:
         raise ApiError('Enter the test title.')
     try:
-        dur, pas, mx = int(data.get('dur', 30)), int(data.get('pass', 40)), int(data.get('max', 1))
+        dur, pas, mx = int(data.get('dur', 30)), int(data.get('pass', 40)), int(data.get('max', 5))
         neg = float(data.get('neg', 0))
     except (TypeError, ValueError):
         raise ApiError('Duration, pass mark, attempts and negative marking must be numbers.')

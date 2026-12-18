@@ -122,6 +122,15 @@ html:not([data-theme=dark]) .theme-btn .i-sun{display:none}
 }
 @keyframes ctSheet{from{transform:translateY(60px);opacity:0}}
 
+/* ---------- theme switch reveal */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:ctThemeReveal 680ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes ctThemeReveal{
+  from{clip-path:circle(0 at var(--theme-origin-x,50vw) var(--theme-origin-y,50vh))}
+  to{clip-path:circle(150vmax at var(--theme-origin-x,50vw) var(--theme-origin-y,50vh))}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+
 /* ---------- 6. dark mode */
 html[data-theme=dark]:not([data-theme-scope=student]){background:#fff;filter:invert(.9) hue-rotate(180deg)}
 html[data-theme=dark]:not([data-theme-scope=student]) img,html[data-theme=dark]:not([data-theme-scope=student]) video,html[data-theme=dark]:not([data-theme-scope=student]) .sb,html[data-theme=dark]:not([data-theme-scope=student]) .lg-preview,html[data-theme=dark]:not([data-theme-scope=student]) [data-keep],html[data-theme=dark]:not([data-theme-scope=student]) .av:not(:empty) img{filter:hue-rotate(180deg) invert(1) contrast(1.25)}
@@ -259,6 +268,16 @@ html[data-theme=dark][data-theme-scope=student] .profile-name{color:#c4cce1}
 html[data-theme=dark][data-theme-scope=student] .profile-chevron{stroke:#aab4ca}
 html[data-theme=dark][data-theme-scope=student] .av{box-shadow:0 0 0 2px #293352}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] :is(h1,h2,h3,h4,.ttl){color:var(--ink)}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-sheet.t-modern h1{color:#fff}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-sheet.t-modern .rb-sec h2{color:var(--ac)}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-sheet:is(.t-classic,.t-compact) h1,
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-sheet:is(.t-classic,.t-compact) .rb-sec h2{color:#1f2330}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-tpls button{color:#c6cfe5;background:#171f36;border-color:#303a58}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-tpls button.on{color:#b4a8ff;border-color:#8b7aff}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-tpls i{background:#0d1528}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-tpls i::after{background:#4b5672;box-shadow:0 7px #4b5672,0 14px #4b5672}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .rb-tpls i.t-classic::before{background:#c6cfe5}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] #rb-sum{color:#e7ebfa;background:#0d1528;border-color:#303a58}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] :is(.sub,.mu,.xp-note,.dx-note,.dx-skill-intro,.dx-skill-copy>small,.dx-iv-meta,.dx-job-tx p,.dx-empty,.pf-head p,.pf-sub2,.pf-ring p,.pf-ch p,.pf-it small,.pf-it em,.pf-na,.pf-hint,.pf-file-tx small,.jx-head p,.jx-meta,.jx-sort,.jx-none,.jx-stat small,.jd-co,.jd-sec p,.jd-crit span,.jd-crit em,.jd-points li,.jd-abh p,.jd-cs small,.hp-q>div,.cr-hero-copy>p,.cr-heading p,.cr-card-content>p,.cr-card-foot>span,.cr-side-card p,.portfolio-page-heading p,.portfolio-stats small){color:var(--mut)}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] :is(.dx-stat-tx b,.dx-ph h2,.dx-iv-tx h3,.dx-job-tx h3,.dx-skill-copy>b,.dx-empty b,.pf-head h1,.pf-name,.pf-sub,.pf-ring>b,.pf-ring h3,.pf-ch h2,.pf-it b,.pf-grp h3,.pf-sal,.jx-head h1,.jx-info h3,.jx-stat b,.jx-fh h2,.jx-filters legend,.jx-filters>label,.jd-ht h1,.jd-sec h2,.jd-sec h3,.jd-crit b,.jd-dates b,.cr-heading h2,.cr-card h3,.cr-side-card h3,.portfolio-page-heading h1,.portfolio-stats b){color:var(--ink)}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .pf-select-label{color:var(--ink)}
@@ -411,6 +430,12 @@ html[data-theme=dark][data-theme-scope=student] body[data-r=student] .b.selected
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .b.applied{background:#182f52;color:#9dc4ff}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .b.rejected,
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .res.no{background:#3b202d;color:#ff9cab}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-card{color:var(--ink);background:#121a2d;border-color:#303a58}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-card.ok{background:linear-gradient(135deg,#123b32,#121a2d 68%);border-color:#28664f}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-card.no{background:#211a2d;border-color:#563045}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-file{background:#171f36;border-color:#303a58;color:var(--ink)}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-done{color:#58dfa9}
+html[data-theme=dark][data-theme-scope=student] body[data-r=student] .of-link{color:#a99aff}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .sk span{background:#20294a;color:#c8ccff}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .sk.ro .ok{background:#123b32;color:#58dfa9}
 html[data-theme=dark][data-theme-scope=student] body[data-r=student] .sk.ro .no{background:#3b202d;color:#ff9cab}

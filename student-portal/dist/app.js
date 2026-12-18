@@ -2699,6 +2699,25 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
   };
   var svg4 = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   var dark = matchMedia("(prefers-color-scheme: dark)");
+  var themeTransitionId = 0;
+  function transitionTheme(update, origin) {
+    const doc = document;
+    if (!origin || matchMedia("(prefers-reduced-motion: reduce)").matches || !doc.startViewTransition) {
+      update();
+      return;
+    }
+    const root = document.documentElement;
+    const id = ++themeTransitionId;
+    root.style.setProperty("--theme-origin-x", `${origin.x}px`);
+    root.style.setProperty("--theme-origin-y", `${origin.y}px`);
+    const transition = doc.startViewTransition(update);
+    const clearOrigin = () => {
+      if (id !== themeTransitionId) return;
+      root.style.removeProperty("--theme-origin-x");
+      root.style.removeProperty("--theme-origin-y");
+    };
+    void transition.finished.then(clearOrigin, clearOrigin);
+  }
   var getTheme = () => {
     const t = S.get(`theme_${ROLE}`, "light");
     return t === "light" || t === "dark" ? t : "auto";
@@ -2710,9 +2729,9 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
     document.querySelector("meta[name=theme-color]")?.setAttribute("content", effective === "dark" ? "#0f0d1f" : "#f5f3ff");
     $$("[data-set-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === t)));
   }
-  function setTheme(t) {
+  function setTheme(t, origin) {
     S.set(`theme_${ROLE}`, t);
-    applyTheme(t);
+    transitionTheme(() => applyTheme(t), origin);
   }
   dark.addEventListener?.("change", () => {
     if (getTheme() === "auto") applyTheme("auto");
@@ -2822,7 +2841,14 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
       navigator.vibrate?.(6);
       if (t.closest("[data-more]")) openMore();
     });
-    $("#theme-btn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    $("#theme-btn").onclick = (event) => {
+      const button = event.currentTarget;
+      const rect = button.getBoundingClientRect();
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", {
+        x: event.clientX || rect.left + rect.width / 2,
+        y: event.clientY || rect.top + rect.height / 2
+      });
+    };
     function openMore() {
       const rest = c.nav.filter((n) => !cfg.bottom.includes(n[0]));
       const groups = [];

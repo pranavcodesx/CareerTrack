@@ -19,6 +19,15 @@ from .textutil import cosine, norm, tfidf, tokens
 
 STATUS_ORDER = ['Selected', 'Interview', 'Shortlisted', 'In Review', 'Applied', 'Rejected', 'Closed']
 _faq_index = {}
+FAQ_ALIASES = {
+    'cv': ('resume',), 'curriculum': ('resume',), 'vitae': ('resume',),
+    'freshers': ('fresher', 'graduate'), 'gd': ('group', 'discussion'),
+    'ctc': ('salary', 'package'), 'cgpa': ('marks', 'percentage'),
+    'kya': ('what',), 'kay': ('what',), 'kaise': ('how',), 'kasa': ('how',), 'kashi': ('how',),
+    'mein': ('in',), 'madhe': ('in',), 'likhna': ('write',), 'likhu': ('write',), 'lihaya': ('write',),
+    'chahiye': ('should',), 'sathi': ('for',), 'mazya': ('my',), 'majhya': ('my',),
+    'mazi': ('my',), 'majhi': ('my',), 'kadhi': ('when',), 'kuthe': ('where',),
+}
 
 
 # ---------------------------------------------------------------- small helpers
@@ -90,7 +99,11 @@ def _faq():
 
 def _faq_answer(student, low):
     idx = _faq()
-    vecs = tfidf(idx['docs'] + [tokens(low)])
+    query = tokens(low)
+    for word in query[:]:
+        query.extend(FAQ_ALIASES.get(word, ()))
+    query = list(dict.fromkeys(query))
+    vecs = tfidf(idx['docs'] + [query])
     best, score = None, 0.0
     for e, v in zip(knowledge.FAQ, vecs[:-1]):
         s = cosine(vecs[-1], v)
@@ -381,6 +394,14 @@ def handle(student, message, ctx=None):
     if _has(low, r'what can you do|help me|^help$|your features|what (do|can) you', r'\bhow can you help\b'):
         return _out('I can:\n• Show your **applications**, **interviews**, **drives** and **deadlines**\n• **Recommend jobs** and check your **eligibility** for any job\n• Tell your **placement chances**, **skill gaps** and **career paths**\n• Score your **resume**\n• Run a **mock interview** with feedback\n• Answer questions about resumes, aptitude, GD, HR rounds and offers',
                     [], ['My applications', 'Recommend jobs for me', 'Mock interview', 'Analyse my resume'], ctx)
+
+    if _has(low,
+            r'\bwho am i\b',
+            r'\b(what is|what\'s|whats|tell me|do you know|can you tell me)\b.{0,24}\bmy (full )?name\b',
+            r'\bmy (full )?name\??$',
+            r'\b(majha|maza|mazha|majhe|majhi) (naav|nav|name) (kay|kya)\b'):
+        return _out(f'Your name on your CareerTrack profile is **{student.name}**.',
+                    [_card('Open My Profile', '', '#/profile')], [], ctx)
 
     if _has(low, r'mock interview|practi[sc]e (an )?interview|interview practi[sc]e|take my interview|interview lo|interview ghe'):
         return _mock_start(student, ctx)

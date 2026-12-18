@@ -610,7 +610,7 @@ def resource_fields(resource, data, request):
     category, kind = text(data.get('cat'), 60), text(data.get('ty'), 24)
     status = text(data.get('st'), 10) or 'Draft'
     url = text(data.get('url'), 500)
-    description = text(data.get('ds'), 2000)
+    description = text(data.get('ds'), 300)
     tags = data.get('tags', [])
     if isinstance(tags, str):
         tags = [x.strip() for x in tags.split(',')]
@@ -635,8 +635,6 @@ def resource_fields(resource, data, request):
         raise ApiError('Upload a file or remove the current file, not both.')
     if resource.file and url and not remove_file:
         raise ApiError('Remove the current file before adding an external link.')
-    if remove_file and not url:
-        raise ApiError('Add a resource link before removing its file.')
     if file:
         f, ext = upload(request, ('pdf', 'doc', 'docx', 'zip', 'mp4'), 50, 'Resource file')
         signature = f.read(12)
@@ -647,8 +645,8 @@ def resource_fields(resource, data, request):
                 (ext == 'mp4' and len(signature) >= 8 and signature[4:8] == b'ftyp')
         if not valid:
             raise ApiError('Choose a valid PDF, DOC, DOCX, ZIP or MP4 resource.')
-    if not file and not (url or (resource and resource.file and not remove_file)):
-        raise ApiError('Upload a resource file or add an external link.')
+    if status == 'Published' and not file and not (url or (resource and resource.file and not remove_file)):
+        raise ApiError('Please add a link or upload a file.')
     resource.title, resource.description, resource.category = title, description, category
     resource.resource_type, resource.tags, resource.external_url, resource.status = kind, tags, url, status
     resource.save()

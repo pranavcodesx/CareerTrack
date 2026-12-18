@@ -191,12 +191,12 @@ F.company = async (v: any) => { await call('PUT', '/recruiter/company', {tg: v.t
 
 function renderNotifications() {
   const notes = db.na.slice().sort((a, b) => b.tm - a.tm);
-  return `<div class="xa-page">${head('Notifications', 'Updates about applicants, jobs and interviews for your company',
-    '<button class="btn nt-read-all" data-a="readAll">Mark all as read</button>')}
-    ${notes.length ? notes.map(x => `<button type="button" class="pn row nt ${x.rd ? '' : 'un'}" data-a="readNote" data-id="${x.id}">
+  return head('Notifications', 'Stay updated with latest activities',
+    '<button class="btn nt-read-all" data-a="readAll">Mark all as read</button>') +
+    (notes.length ? notes.map(x => `<button type="button" class="pn row nt ${x.rd ? '' : 'un'}" data-a="readNote" data-id="${x.id}">
       <span class="ic" aria-hidden="true">🔔</span><span class="grow">${esc(x.t)}</span>
       <small class="mu nt-state ${x.rd ? '' : 'new'}">${x.rd ? 'Seen' : 'New'} · ${ago(x.tm)}</small></button>`).join('')
-      : empty('No notifications yet', 'Company updates about new applications, job approvals and interviews will appear here.')}</div>`;
+      : '<div class="emp">You are all caught up.</div>');
 }
 
 A.readNote = (d: any) => {

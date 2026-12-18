@@ -24,9 +24,66 @@ const moreOptions = $('#more-options') as HTMLAnchorElement;
 const next = params.get('next') || '';
 const studentNext = /^app\.html#\/[a-zA-Z0-9/_-]*$/.test(next) ? next : '';
 const api = (window as Window & {CT_API?: string}).CT_API || '/api';
+const HERO = {
+  student: {
+    kicker: 'STUDENT PORTAL',
+    title: 'Your career,<br><span>moving forward.</span>',
+    copy: 'Find opportunities, track your applications and prepare for the role you want — all in one place.',
+    points: [
+      ['✓', 'Discover relevant roles', 'Explore matches built around your profile'],
+      ['✓', 'Manage every application', 'Stay current from apply to interview'],
+      ['✓', 'Prepare with purpose', 'Build skills and practise with CareerBot'],
+    ],
+    artKicker: 'YOUR CAREER JOURNEY',
+    status: 'PLAN · PREPARE · GROW',
+    steps: ['Discover', 'Prepare', 'Apply'],
+    artCopy: 'A simple path from search to opportunity.',
+  },
+  admin: {
+    kicker: 'ADMIN PORTAL',
+    title: 'A clearer view of<br><span>campus placements.</span>',
+    copy: 'Coordinate students, employers and placement activity from one reliable workspace.',
+    points: [
+      ['✓', 'Manage the full cycle', 'Keep students, jobs and employers connected'],
+      ['✓', 'Coordinate each stage', 'Review applications and campus activity'],
+      ['✓', 'Make informed decisions', 'Use clear reports to guide your team'],
+    ],
+    artKicker: 'PLACEMENT MANAGEMENT',
+    status: 'CONNECTED WORKFLOW',
+    steps: ['Connect', 'Coordinate', 'Measure'],
+    artCopy: 'Keep people, processes and outcomes in view.',
+  },
+  recruiter: {
+    kicker: 'RECRUITER PORTAL',
+    title: 'Find the right talent.<br><span>Make hiring simpler.</span>',
+    copy: 'Discover campus candidates, manage interviews and stay aligned with placement teams.',
+    points: [
+      ['✓', 'Review qualified candidates', 'See applicants and their strengths'],
+      ['✓', 'Keep hiring on schedule', 'Shortlist and organise interviews'],
+      ['✓', 'Work closely with campus', 'Coordinate roles and approvals'],
+    ],
+    artKicker: 'HIRING WORKFLOW',
+    status: 'CAMPUS HIRING',
+    steps: ['Discover', 'Interview', 'Hire'],
+    artCopy: 'A focused process from first review to decision.',
+  },
+} as const;
 
 function updateRole(nextRole: string) {
   role = nextRole;
+  document.body.dataset.role = role;
+  const hero = HERO[role as keyof typeof HERO];
+  $('#hero-kicker')!.textContent = hero.kicker;
+  $('#welcome')!.innerHTML = hero.title;
+  $('#hero-copy')!.textContent = hero.copy;
+  $('#hero-points')!.innerHTML = hero.points.map(point =>
+    `<div><span class="point-icon">${point[0]}</span><span><b>${point[1]}</b><small>${point[2]}</small></span></div>`).join('');
+  $('#art-kicker')!.textContent = hero.artKicker;
+  $('.art-status span')!.textContent = hero.status;
+  $('#art-step-one')!.textContent = hero.steps[0];
+  $('#art-step-two')!.textContent = hero.steps[1];
+  $('#art-step-three')!.textContent = hero.steps[2];
+  $('#art-copy')!.textContent = hero.artCopy;
   document.querySelectorAll<HTMLButtonElement>('[data-role]').forEach(button => {
     const selected = button.dataset.role === role;
     button.classList.toggle('selected', selected);

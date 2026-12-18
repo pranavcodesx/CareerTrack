@@ -138,7 +138,7 @@ def add_demo_tests(out):
     made = []
     for title, cat, desc, dur, pas, neg, qs in APTITUDE:
         t = AptitudeTest.objects.create(title=title, category=cat, description=desc, duration=dur, pass_percent=pas, negative_marking=neg,
-                                        max_attempts=2, status='Published')
+                                        max_attempts=5, status='Published')
         for i, (sec, q, opts, ans, ex) in enumerate(qs):
             AptitudeQuestion.objects.create(test=t, section=sec, text=q, options=opts, answer=ans, explanation=ex, order=i)
         made.append(t)

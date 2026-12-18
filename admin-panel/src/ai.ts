@@ -53,7 +53,7 @@ export function renderTests() {
 
 const testForm = (t?: TRow) => `<div class="fg2">${fld('Test title', 't', t?.title || '', 'text', 'maxlength="140" required placeholder="General Aptitude Test"')}${sel('Category', 'cat', ['Aptitude', 'Technical', 'Verbal', 'Mixed'], t?.cat || 'Aptitude')}
   ${fld('Duration (minutes)', 'dur', t?.dur ?? 30, 'number', 'min="1" max="240" required')}${fld('Pass mark (%)', 'pass', t?.pass ?? 40, 'number', 'min="0" max="100" required')}
-  ${fld('Negative marking (0 to 1)', 'neg', t?.neg ?? 0, 'number', 'min="0" max="1" step="0.05"')}${fld('Attempts allowed', 'max', t?.max ?? 1, 'number', 'min="1" max="10"')}
+  ${fld('Negative marking (0 to 1)', 'neg', t?.neg ?? 0, 'number', 'min="0" max="1" step="0.05"')}${fld('Attempts allowed', 'max', t?.max ?? 5, 'number', 'min="1" max="10"')}
   ${fld('Opens at (optional)', 'opens', toLocal(t?.opens || 0), 'datetime-local')}${fld('Closes at (optional)', 'closes', toLocal(t?.closes || 0), 'datetime-local')}</div>
   <fieldset class="xa-deps"><legend>Open to departments <small>(none selected = everyone)</small></legend>${m(DEPTS, (x: string) => `<label class="xa-ck"><input type="checkbox" name="dep" value="${esc(x)}" ${t?.d.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`)}</fieldset>
   <label>Description<textarea name="ds" rows="3" maxlength="800" placeholder="What the test covers and any instructions">${esc(t?.ds || '')}</textarea></label>`;

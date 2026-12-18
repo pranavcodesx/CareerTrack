@@ -686,6 +686,14 @@ class ApiTests(TestCase):
             resource.refresh_from_db()
             self.assertFalse(resource.file)
             self.assertEqual(resource.external_url, 'https://example.com')
+            empty_draft = self.req('post', '/admin/resources',
+                                   {**payload, 't': 'Empty draft', 'url': '', 'st': 'Draft'}, admin)
+            self.assertEqual(empty_draft.status_code, 200, empty_draft.content)
+            long_description = self.req('post', '/admin/resources',
+                                        {**payload, 't': 'Long description', 'ds': 'x' * 350, 'st': 'Draft'}, admin)
+            self.assertEqual(len(CareerResource.objects.get(pk=long_description.json()['id']).description), 300)
+            self.assertEqual(self.req('put', f'/admin/resources/{empty_draft.json()["id"]}',
+                                      {**payload, 't': 'Empty draft', 'url': '', 'st': 'Published'}, admin).status_code, 400)
             self.assertEqual(self.req('post', '/admin/resources', {**payload, 'url': '', 'file': ''}, admin).status_code, 400)
 
 
@@ -1058,7 +1066,8 @@ class AptitudeTestTests(TestCase):
     def test_list_start_hides_answers_and_resumes(self):
         items = self.call('get', '/student/tests').json()['items']
         row = next(x for x in items if x['id'] == self.test.id)
-        self.assertEqual((row['nq'], row['left'], row['win']), (16, 2, 'open'))
+        remaining = self.test.max_attempts - AptitudeAttempt.objects.filter(test=self.test, student=self.me).count()
+        self.assertEqual((row['nq'], row['left'], row['win']), (16, remaining, 'open'))
         d = self.start().json()
         self.assertEqual(len(d['questions']), 16)
         self.assertNotIn('ans', json.dumps(d['questions']))
@@ -1095,7 +1104,8 @@ class AptitudeTestTests(TestCase):
         self.assertEqual(self.call('get', f"/student/attempts/{d['attempt']}/result", token=self.ad).status_code, 403)
 
     def test_attempt_limit_and_closed_window(self):
-        for _ in range(2):
+        remaining = self.test.max_attempts - AptitudeAttempt.objects.filter(test=self.test, student=self.me).count()
+        for _ in range(remaining):
             d = self.start().json()
             self.call('post', f"/student/attempts/{d['attempt']}/submit", {'answers': {}})
         self.assertEqual(self.start().status_code, 409)
@@ -1404,6 +1414,13 @@ class ChatbotTests(TestCase):
         self.assertTrue(r['chips'])
         self.assertIn('mock interview', self.ask('what can you do?')['text'].lower())
 
+    def test_name_question_uses_the_signed_in_student(self):
+        for question in ('What is my name?', "What's my full name?", 'Who am I?', 'Majha naav kay?'):
+            with self.subTest(question=question):
+                reply = self.ask(question)
+                self.assertIn(self.me.name, reply['text'])
+                self.assertEqual(reply['cards'][0]['h'], '#/profile')
+
     def test_answers_come_from_live_data(self):
         r = self.ask('my applications')
         self.assertIn(str(Application.objects.filter(student=self.me).count()), r['text'])
@@ -1444,6 +1461,16 @@ class ChatbotTests(TestCase):
         self.assertIn('one page', self.ask('resume tips for freshers')['text'])
         self.assertIn('not sure', self.ask('who won the cricket world cup')['text'])
         self.assertIn('Type your question', self.ask('   ')['text'])
+
+    def test_faq_understands_rephrased_and_hinglish_questions(self):
+        cv = self.ask('What should I put in my CV as a fresher?')['text']
+        self.assertIn('one page', cv)
+        hinglish = self.ask('Fresher sathi resume madhe kay lihaycha?')['text']
+        self.assertIn('one page', hinglish)
+        process = self.ask('placement process kasa asto?')['text']
+        self.assertIn('eligibility and deadline', process)
+        technical = self.ask('What should I study before a technical round?')['text']
+        self.assertIn('job description', technical)
 
     def test_one_offer_answer_uses_the_live_policy(self):
         pol = Setting.get()

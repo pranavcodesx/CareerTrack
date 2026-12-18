@@ -453,6 +453,25 @@
   };
   var svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   var dark = matchMedia("(prefers-color-scheme: dark)");
+  var themeTransitionId = 0;
+  function transitionTheme(update, origin) {
+    const doc = document;
+    if (!origin || matchMedia("(prefers-reduced-motion: reduce)").matches || !doc.startViewTransition) {
+      update();
+      return;
+    }
+    const root = document.documentElement;
+    const id = ++themeTransitionId;
+    root.style.setProperty("--theme-origin-x", `${origin.x}px`);
+    root.style.setProperty("--theme-origin-y", `${origin.y}px`);
+    const transition = doc.startViewTransition(update);
+    const clearOrigin = () => {
+      if (id !== themeTransitionId) return;
+      root.style.removeProperty("--theme-origin-x");
+      root.style.removeProperty("--theme-origin-y");
+    };
+    void transition.finished.then(clearOrigin, clearOrigin);
+  }
   var getTheme = () => {
     const t = S.get(`theme_${ROLE}`, "light");
     return t === "light" || t === "dark" ? t : "auto";
@@ -464,9 +483,9 @@
     document.querySelector("meta[name=theme-color]")?.setAttribute("content", effective === "dark" ? "#0f0d1f" : "#f5f3ff");
     $$("[data-set-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === t)));
   }
-  function setTheme(t) {
+  function setTheme(t, origin) {
     S.set(`theme_${ROLE}`, t);
-    applyTheme(t);
+    transitionTheme(() => applyTheme(t), origin);
   }
   dark.addEventListener?.("change", () => {
     if (getTheme() === "auto") applyTheme("auto");
@@ -576,7 +595,14 @@
       navigator.vibrate?.(6);
       if (t.closest("[data-more]")) openMore();
     });
-    $("#theme-btn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    $("#theme-btn").onclick = (event) => {
+      const button = event.currentTarget;
+      const rect = button.getBoundingClientRect();
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", {
+        x: event.clientX || rect.left + rect.width / 2,
+        y: event.clientY || rect.top + rect.height / 2
+      });
+    };
     const mSearch = $("#m-search");
     if (mSearch) mSearch.onclick = () => {
       const root = openSheet(`<form class="sh-search" role="search"><label class="sr-only" for="sh-q">${esc(c.sp)}</label>
@@ -895,14 +921,13 @@
   };
   function renderNotifications() {
     const notes = db.na.slice().sort((a, b) => b.tm - a.tm);
-    return `<div class="xa-page">${head(
+    return head(
       "Notifications",
-      "Updates about applicants, jobs and interviews for your company",
+      "Stay updated with latest activities",
       '<button class="btn nt-read-all" data-a="readAll">Mark all as read</button>'
-    )}
-    ${notes.length ? notes.map((x) => `<button type="button" class="pn row nt ${x.rd ? "" : "un"}" data-a="readNote" data-id="${x.id}">
+    ) + (notes.length ? notes.map((x) => `<button type="button" class="pn row nt ${x.rd ? "" : "un"}" data-a="readNote" data-id="${x.id}">
       <span class="ic" aria-hidden="true">\u{1F514}</span><span class="grow">${esc(x.t)}</span>
-      <small class="mu nt-state ${x.rd ? "" : "new"}">${x.rd ? "Seen" : "New"} \xB7 ${ago(x.tm)}</small></button>`).join("") : empty("No notifications yet", "Company updates about new applications, job approvals and interviews will appear here.")}</div>`;
+      <small class="mu nt-state ${x.rd ? "" : "new"}">${x.rd ? "Seen" : "New"} \xB7 ${ago(x.tm)}</small></button>`).join("") : '<div class="emp">You are all caught up.</div>');
   }
   A.readNote = (d) => {
     const note = db.na.find((x) => x.id === Number(d.id));
