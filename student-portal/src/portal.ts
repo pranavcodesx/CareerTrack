@@ -13,6 +13,8 @@ if (!(role in ROLE_PATHS)) role = 'student';
 const form = $('#login-form') as HTMLFormElement;
 const message = $('#message') as HTMLParagraphElement;
 const submit = $('.submit', form) as HTMLButtonElement;
+const password = $('input[name="password"]', form) as HTMLInputElement;
+const passwordToggle = $('.password-toggle', form) as HTMLButtonElement;
 const loginPath: Record<string, string> = {
   student: '/login.html',
   admin: '/admin-panel/login.html',
@@ -114,6 +116,13 @@ document.querySelectorAll<HTMLButtonElement>('[data-role]').forEach(button => {
 
 updateRole(role);
 $('#year')!.textContent = String(new Date().getFullYear());
+
+passwordToggle.addEventListener('click', () => {
+  const visible = password.type === 'password';
+  password.type = visible ? 'text' : 'password';
+  passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  passwordToggle.setAttribute('aria-pressed', String(visible));
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();

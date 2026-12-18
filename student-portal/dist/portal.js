@@ -13,6 +13,8 @@
   var form = $("#login-form");
   var message = $("#message");
   var submit = $(".submit", form);
+  var password = $('input[name="password"]', form);
+  var passwordToggle = $(".password-toggle", form);
   var loginPath = {
     student: "/login.html",
     admin: "/admin-panel/login.html",
@@ -110,18 +112,24 @@
   });
   updateRole(role);
   $("#year").textContent = String((/* @__PURE__ */ new Date()).getFullYear());
+  passwordToggle.addEventListener("click", () => {
+    const visible = password.type === "password";
+    password.type = visible ? "text" : "password";
+    passwordToggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    passwordToggle.setAttribute("aria-pressed", String(visible));
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     message.hidden = true;
     const data = new FormData(form);
     const email = String(data.get("email") || "").trim().toLowerCase();
-    const password = String(data.get("password") || "");
+    const password2 = String(data.get("password") || "");
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       message.textContent = "Enter a valid email address.";
       message.hidden = false;
       return;
     }
-    if (!password) {
+    if (!password2) {
       message.textContent = "Enter your password.";
       message.hidden = false;
       return;
@@ -132,7 +140,7 @@
       const response = await fetch(`${api}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, role })
+        body: JSON.stringify({ email, password: password2, role })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
