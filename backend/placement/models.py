@@ -250,6 +250,8 @@ class ContactMessage(models.Model):
     email = models.EmailField()
     message = models.TextField()
     created = models.DateTimeField(default=timezone.now)
+    student = models.ForeignKey(Student, on_delete=models.SET_NULL, null=True, blank=True, related_name='contact_messages')
+    read = models.BooleanField(default=False)
 
 
 class Drive(models.Model):
@@ -289,6 +291,7 @@ class MessageLog(models.Model):
     body = models.TextField(blank=True)
     status = models.CharField(max_length=8, default='sent')         # sent or failed
     error = models.CharField(max_length=300, blank=True)
+    is_broadcast = models.BooleanField(default=False)
     created = models.DateTimeField(default=timezone.now)
 
     class Meta:

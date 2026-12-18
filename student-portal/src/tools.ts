@@ -272,7 +272,7 @@ F.help = async (v: any, f: HTMLFormElement) => {
   if (!msg) return toast('Please write your message first.');
   const btn = f.querySelector('button[type=submit]') as HTMLButtonElement; btn.disabled = true;
   try {
-    await api('POST', '/public/contact', {name: s.n, email: s.e, message: `[${v.topic}] ${msg}`});
+    await api('POST', '/student/contact', {topic: v.topic, message: msg});
     f.reset(); toast('Message sent. The placement cell will get back to you.');
   } catch (e: any) { toast(e.error || 'Could not send your message.'); }
   btn.disabled = false;

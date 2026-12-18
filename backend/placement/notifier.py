@@ -46,9 +46,9 @@ def phone_number(raw):
     return ''
 
 
-def _log(student, channel, provider, to, subject, body, status, error=''):
+def _log(student, channel, provider, to, subject, body, status, error='', is_broadcast=False):
     MessageLog.objects.create(student=student, channel=channel, provider=provider, to_addr=to[:160], subject=subject[:200],
-                              body=body, status=status, error=str(error)[:300])
+                              body=body, status=status, error=str(error)[:300], is_broadcast=is_broadcast)
 
 
 def subject_for(text):
@@ -58,7 +58,7 @@ def subject_for(text):
     return f'CareerTrack: {tag}'
 
 
-def send_email(student, text, subject=None, to=None, name=None):
+def send_email(student, text, subject=None, to=None, name=None, is_broadcast=False):
     to = to or (student.user.email if student else '')
     if not to:
         return False
@@ -74,10 +74,10 @@ def send_email(student, text, subject=None, to=None, name=None):
     provider = channels()['email']
     try:
         send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], html_message=page, fail_silently=False)
-        _log(student, 'email', provider, to, subject, text, 'sent')
+        _log(student, 'email', provider, to, subject, text, 'sent', is_broadcast=is_broadcast)
         return True
     except Exception as exc:
-        _log(student, 'email', provider, to, subject, text, 'failed', f'{exc.__class__.__name__}: {exc}')
+        _log(student, 'email', provider, to, subject, text, 'failed', f'{exc.__class__.__name__}: {exc}', is_broadcast)
         return False
 
 
@@ -91,7 +91,7 @@ def _twilio(to, text):
         json.load(resp)
 
 
-def send_sms(student, text, to=None):
+def send_sms(student, text, to=None, is_broadcast=False):
     number = to or phone_number(student.phone if student else '')
     if not number:
         return False
@@ -100,22 +100,22 @@ def send_sms(student, text, to=None):
     try:
         if provider == 'twilio':
             _twilio(number, body)
-        _log(student, 'sms', provider, number, '', body, 'sent')
+        _log(student, 'sms', provider, number, '', body, 'sent', is_broadcast=is_broadcast)
         return True
     except (urllib.error.URLError, OSError, ValueError) as exc:
-        _log(student, 'sms', provider, number, '', body, 'failed', f'{exc.__class__.__name__}: {exc}')
+        _log(student, 'sms', provider, number, '', body, 'failed', f'{exc.__class__.__name__}: {exc}', is_broadcast)
         return False
 
 
-def deliver(student, text, force_sms=False):
+def deliver(student, text, force_sms=False, is_broadcast=False):
     prefs = prefs_for(student)
     if prefs['email']:
-        send_email(student, text)
+        send_email(student, text, is_broadcast=is_broadcast)
     if prefs['sms'] and (force_sms or IMPORTANT.search(text)):
-        send_sms(student, text)
+        send_sms(student, text, is_broadcast=is_broadcast)
 
 
-def dispatch(notices, force_sms=False):
+def dispatch(notices, force_sms=False, is_broadcast=False):
     """Send email / SMS for a list of Notification objects (saved or not). Runs in a thread when NOTIFY_ASYNC is on."""
     items = [(n.student, n.text) for n in notices]
     if not items:
@@ -125,7 +125,7 @@ def dispatch(notices, force_sms=False):
         try:
             for student, text in items:
                 try:
-                    deliver(student, text, force_sms)
+                    deliver(student, text, force_sms, is_broadcast)
                 except Exception:           # one bad address must never stop the rest
                     pass
         finally:

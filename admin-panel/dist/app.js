@@ -1239,8 +1239,37 @@
   function logRows() {
     const q = (FV.q || "").toLowerCase().trim(), ch = FV.ch || "", st = FV.ms || "";
     const list2 = (msgs?.items || []).filter((x) => (!ch || x.ch === ch) && (!st || x.st === st) && (!q || `${x.to} ${x.sn} ${x.b} ${x.sj}`.toLowerCase().includes(q)));
-    return list2.length ? `<div class="xa-tw"><table class="xa-t"><thead><tr><th>When</th><th>Channel</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>${m(list2, (x) => `<tr><td data-l="When">${when(x.at)}</td><td data-l="Channel"><span class="xa-chip">${x.ch === "email" ? "Email" : "SMS"}</span> <small class="mu">${esc(x.pv)}</small></td><td data-l="To">${esc(x.sn || "")}<small class="mu ai-blk">${esc(x.to)}</small></td><td data-l="Message">${x.sj ? `<b>${esc(x.sj)}</b><br>` : ""}${esc(x.b.slice(0, 120))}</td><td data-l="Status"><span class="b ${x.st === "sent" ? "selected" : "rejected"}" title="${esc(x.er)}">${x.st === "sent" ? "Sent" : "Failed"}</span>${x.er ? `<small class="mu ai-blk">${esc(x.er.slice(0, 80))}</small>` : ""}</td></tr>`)}</tbody></table></div>` : empty2("No messages yet", "Emails and SMS sent by the system will be listed here.", I2.mail);
+    const page = pgr(list2, 10);
+    return list2.length ? `<div class="xa-tw mc-log-table"><table class="xa-t"><thead><tr><th>When</th><th>Channel</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>${m(page.rows, (x) => `<tr><td data-l="When">${when(x.at)}</td><td data-l="Channel"><span class="xa-chip">${x.ch === "email" ? "Email" : "SMS"}</span><small class="mu mc-provider">${esc(x.pv || "log")}</small></td><td data-l="To"><div class="mc-recipient" title="${x.broadcast ? "Announcement" : esc(x.sn || x.to)}">${x.broadcast ? "<b>Announcement</b><small>Bulk message</small>" : x.sn ? `<b>${esc(x.sn)}</b><small>${esc(x.to)}</small>` : `<b>${esc(x.to)}</b>`}</div></td><td data-l="Message"><div class="mc-message">${x.sj ? `<b>${esc(x.sj)}</b>` : ""}<span>${esc(x.b.slice(0, 140))}</span></div></td><td data-l="Status"><span class="b ${x.st === "sent" ? "selected" : "rejected"}" title="${esc(x.er)}">${x.st === "sent" ? "Sent" : "Failed"}</span>${x.er ? `<small class="mu mc-error">${esc(x.er.slice(0, 80))}</small>` : ""}</td></tr>`)}</tbody></table></div>${page.bar}` : empty2("No messages yet", "Emails and SMS sent by the system will be listed here.", I2.mail);
   }
+  function inquiryRows() {
+    const q = String(FV.mcq || "").toLowerCase().trim(), onlyUnread = !!FV.mcUnread;
+    const list2 = (msgs?.inquiries || []).filter((x) => (!onlyUnread || !x.read) && (!q || `${x.name} ${x.email} ${x.message}`.toLowerCase().includes(q)));
+    if (!list2.length) return `<div class="xa-empty"><b>${q || onlyUnread ? "No matching student messages" : "No student messages yet"}</b><p>${q || onlyUnread ? "Try another search or show all messages." : "Messages sent from Help &amp; FAQ will appear here."}</p></div>`;
+    const size = 10, pages = Math.max(1, Math.ceil(list2.length / size));
+    const page = Math.min(Math.max(1, Number(FV.mcp) || 1), pages);
+    FV.mcp = page;
+    const rows2 = list2.slice((page - 1) * size, page * size);
+    const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    return `<div class="mc-inquiries">${m(rows2, (x) => `<article class="mc-message-row ${x.read ? "" : "unread"}">
+    <span class="mc-message-avatar" aria-hidden="true">${esc(initials(x.name))}</span>
+    <div class="mc-message-identity"><b>${esc(x.name)}</b><small>${esc(x.email)}</small></div>
+    <p class="mc-message-preview" title="${esc(x.message)}">${esc(x.message)}</p>
+    <div class="mc-message-meta"><time>${new Date(x.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</time><span class="b ${x.read ? "applied" : "rejected"}">${x.read ? "Read" : "New"}</span></div>
+    <div class="mc-message-actions"><button class="btn sm" data-a="mcView" data-id="${x.id}">View</button>${x.student ? `<a class="ib" href="#/student/${x.student}" aria-label="View student profile">${svg(I2.users)}</a>` : ""}</div>
+  </article>`)}</div><footer class="mc-inbox-footer"><span>Showing ${(page - 1) * size + 1}\u2013${Math.min(page * size, list2.length)} of ${list2.length} messages</span><nav aria-label="Student message pages"><button class="ib" data-a="mcPage" data-page="${Math.max(1, page - 1)}" aria-label="Previous page" ${page === 1 ? "disabled" : ""}>\u2039</button>${Array.from({ length: pages }, (_, i) => i + 1).map((n) => `<button class="mc-page-number ${n === page ? "on" : ""}" data-a="mcPage" data-page="${n}" aria-current="${n === page ? "page" : "false"}">${n}</button>`).join("")}<button class="ib" data-a="mcPage" data-page="${Math.min(pages, page + 1)}" aria-label="Next page" ${page === pages ? "disabled" : ""}>\u203A</button></nav></footer>`;
+  }
+  function refreshInquiryRows() {
+    const box = $("#mc-inquiry-results");
+    if (box) box.innerHTML = inquiryRows();
+  }
+  document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (!input.matches("[data-inquiry-search]")) return;
+    FV.mcq = input.value;
+    FV.mcp = 1;
+    refreshInquiryRows();
+  });
   function renderMessages() {
     ui.LF = logRows;
     queueMicrotask(async () => {
@@ -1256,12 +1285,15 @@
           <button class="btn sm" data-a="mcTest" data-ch="${k}">Send a test ${k === "email" ? "email" : "SMS"}</button></section>`;
         };
         $("#mc-body").innerHTML = `<div class="an-two">${card("email")}${card("sms")}</div>
+        <section class="xa-panel mc-inbox"><div class="mc-inbox-head"><div><h3>Student messages</h3><p class="mu">View and manage messages from students</p></div><span id="mc-unread-count" class="b ${msgs.unread_inquiries ? "rejected" : "selected"}">${msgs.unread_inquiries ? `${msgs.unread_inquiries} unread` : "All read"}</span></div>
+        <div class="mc-inbox-toolbar"><label class="mc-inbox-search">${svg('<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>')}<input type="search" data-inquiry-search value="${esc(FV.mcq || "")}" placeholder="Search by name, email or message..." aria-label="Search student messages"></label><div class="mc-inbox-actions"><div class="mc-inbox-filter" role="group" aria-label="Filter student messages"><button class="${FV.mcUnread ? "" : "on"}" data-a="mcFilter" data-unread="false">All</button><button class="${FV.mcUnread ? "on" : ""}" data-a="mcFilter" data-unread="true">Unread</button></div><button class="btn sm" data-a="mcRefresh">${svg(I2.clock)}Refresh</button></div></div>
+        <div id="mc-inquiry-results">${inquiryRows()}</div></section>
         <section class="xa-panel"><h3>${svg(I2.send)} Send an announcement</h3><p class="mu">Creates an in-app notification for each student and also sends it by email (and SMS if marked urgent) to those who opted in.</p>
         <form data-f="broadcast" class="ai-bc"><label>Message<textarea name="text" rows="3" maxlength="280" required placeholder="Placement orientation tomorrow at 10 AM in Seminar Hall A. Please carry your ID card."></textarea></label>
         <fieldset class="xa-deps"><legend>Send to departments <small>(none selected = everyone)</small></legend>${m(DEPTS, (x) => `<label class="xa-ck"><input type="checkbox" name="dep" value="${esc(x)}"><span>${esc(x)}</span></label>`)}</fieldset>
         <label class="xa-ck ai-urgent"><input type="checkbox" name="urgent"><span>Urgent: also send as SMS</span></label><button class="btn fill" type="submit">${svg(I2.send)}Send announcement</button></form></section>
-        <section class="xa-panel"><h3>Delivery log</h3><div class="xa-bar">${search("Search by student, email, phone or text")}<div class="xa-seg" role="group" aria-label="Channel"><button class="fl on" data-n="ch" data-v="" type="button">All</button><button class="fl" data-n="ch" data-v="email" type="button">Email</button><button class="fl" data-n="ch" data-v="sms" type="button">SMS</button></div>
-          <select class="fl" name="ms" aria-label="Status"><option value="">Any status</option><option value="sent">Sent</option><option value="failed">Failed</option></select></div><div id="lst">${logRows()}</div></section>`;
+        <section class="xa-panel"><h3>Delivery log</h3><div class="xa-bar mc-log-filters">${search("Search by student, email, phone or text")}<div class="xa-seg" role="group" aria-label="Channel"><button class="fl on" data-n="ch" data-v="" type="button">All</button><button class="fl" data-n="ch" data-v="email" type="button">Email</button><button class="fl" data-n="ch" data-v="sms" type="button">SMS</button></div>
+          <select class="fl mc-status-filter" name="ms" aria-label="Status"><option value="">Any status</option><option value="sent">Sent</option><option value="failed">Failed</option></select></div><div id="lst">${logRows()}</div></section>`;
       } catch (e) {
         if ($("#mc-body")) $("#mc-body").innerHTML = fail(e);
       }
@@ -1285,6 +1317,52 @@
     },
     "Send test"
   );
+  A.mcRead = (d) => call("POST", `/admin/messages/${d.id}/read`, void 0, "Message marked as read");
+  A.mcPage = (d) => {
+    FV.mcp = Number(d.page) || 1;
+    refreshInquiryRows();
+  };
+  A.mcFilter = (d) => {
+    FV.mcUnread = d.unread === "true";
+    FV.mcp = 1;
+    document.querySelectorAll(".mc-inbox-filter button").forEach((button) => button.classList.toggle("on", button.dataset.unread === "true" === FV.mcUnread));
+    refreshInquiryRows();
+  };
+  A.mcView = async (d) => {
+    const item = msgs?.inquiries.find((x) => x.id === Number(d.id));
+    if (!item) return;
+    modal(`Message from ${esc(item.name)}`, `<p class="mu">${esc(item.email)} \xB7 ${new Date(item.at).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p><div class="mc-message-full">${esc(item.message)}</div>`, async () => {
+    }, "Close");
+    if (item.read) return;
+    try {
+      await api("POST", `/admin/messages/${item.id}/read`);
+      item.read = true;
+      if (msgs) msgs.unread_inquiries = Math.max(0, msgs.unread_inquiries - 1);
+      const badge2 = $("#mc-unread-count");
+      if (badge2 && msgs) {
+        badge2.className = `b ${msgs.unread_inquiries ? "rejected" : "selected"}`;
+        badge2.textContent = msgs.unread_inquiries ? `${msgs.unread_inquiries} unread` : "All read";
+      }
+      refreshInquiryRows();
+    } catch (e) {
+      toast(e?.error || "Could not mark message as read");
+    }
+  };
+  A.mcRefresh = async () => {
+    try {
+      const refreshed = await api("GET", "/admin/messages");
+      msgs = refreshed;
+      const badge2 = $("#mc-unread-count");
+      if (badge2) {
+        badge2.className = `b ${refreshed.unread_inquiries ? "rejected" : "selected"}`;
+        badge2.textContent = refreshed.unread_inquiries ? `${refreshed.unread_inquiries} unread` : "All read";
+      }
+      refreshInquiryRows();
+      toast("Student messages refreshed");
+    } catch (e) {
+      toast(e?.error || "Could not refresh student messages");
+    }
+  };
   var renderLogRefresh = () => {
     const box = $("#lst");
     if (box) box.innerHTML = logRows();

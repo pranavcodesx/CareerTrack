@@ -406,6 +406,22 @@ html[data-theme=dark] body[data-r=admin] .ad-select-option{color:#dce3f7}
 html[data-theme=dark] body[data-r=admin] .ad-select-option:hover,
 html[data-theme=dark] body[data-r=admin] .ad-select-option.selected{color:#e4dcff;background:#252044}
 
+html[data-theme=dark] body[data-r=admin] :is(.mc-inquiries,.mc-message-row,.mc-message-full){
+  color:var(--ink);
+  background:#171f36;
+  border-color:#303a58;
+}
+html[data-theme=dark] body[data-r=admin] .mc-message-row.unread{
+  background:linear-gradient(90deg,#252044,#171f36 32%);
+  border-color:#51458b;
+  box-shadow:inset 3px 0 #8b7bff;
+}
+html[data-theme=dark] body[data-r=admin] :is(.mc-message-identity small,.mc-message-meta time,.mc-message-preview){color:var(--mut)}
+html[data-theme=dark] body[data-r=admin] .mc-inbox-search{color:var(--ink);background:#0d1528;border-color:#303a58}
+html[data-theme=dark] body[data-r=admin] .mc-inbox-search input{color:var(--ink);background:transparent;border:0}
+html[data-theme=dark] body[data-r=admin] .mc-inbox-filter{background:#171f36}
+html[data-theme=dark] body[data-r=admin] .mc-inbox-filter button.on{color:#e4dcff;background:#30266c}
+
 html[data-theme=dark] body[data-r=admin] :is(.ai-q li,.an-eng div){color:var(--ink);background:#171f36}
 html[data-theme=dark] body[data-r=admin] .ai-q li.right{color:#58dfa9;background:#123b32}
 html[data-theme=dark] body[data-r=admin] .ai-q li i{color:#c9c0ff;background:#252044}

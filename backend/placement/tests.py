@@ -983,7 +983,16 @@ class NotificationChannelTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.me.user.email])
         self.assertIn('Interview', mail.outbox[0].subject)
-        self.assertEqual(MessageLog.objects.filter(channel='email', status='sent').count(), 1)
+        log = MessageLog.objects.get(channel='email', status='sent')
+        self.assertFalse(log.is_broadcast)
+
+    def test_broadcast_delivery_is_marked_as_shared_audience(self):
+        from . import notifier
+        from .models import MessageLog, Notification
+        MessageLog.objects.all().delete()
+        notice = Notification(student=self.me, kind='announcement', text='Campus placement orientation is tomorrow.')
+        notifier.dispatch([notice], is_broadcast=True)
+        self.assertTrue(MessageLog.objects.filter(student=self.me, is_broadcast=True).exists())
 
     def test_student_can_turn_email_off_and_sms_needs_a_phone(self):
         from django.core import mail
@@ -1026,6 +1035,14 @@ class NotificationChannelTests(TestCase):
         r = self.call('get', '/admin/messages', token=self.ad)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(set(r.json()['channels']), {'email', 'sms'})
+        before = len(r.json()['inquiries'])
+        student_message = self.call('post', '/student/contact', {'topic': 'Applications', 'message': 'Please help me with my application.'}, self.st)
+        self.assertEqual(student_message.status_code, 200)
+        inbox = self.call('get', '/admin/messages', token=self.ad).json()
+        self.assertEqual(len(inbox['inquiries']), before + 1)
+        inquiry = inbox['inquiries'][0]
+        self.assertIn('Applications', inquiry['message'])
+        self.assertEqual(self.call('post', f"/admin/messages/{inquiry['id']}/read", {}, self.ad).status_code, 200)
         self.assertEqual(self.call('post', '/admin/messages/test', {'channel': 'email', 'to': 'qa@example.com'}, self.ad).json()['ok'], True)
         self.assertEqual(self.call('post', '/admin/messages/test', {'channel': 'sms', 'to': 'abc'}, self.ad).status_code, 400)
         n = Notification.objects.count()

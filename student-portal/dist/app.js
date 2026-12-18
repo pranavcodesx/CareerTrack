@@ -2664,7 +2664,7 @@ ${!a && !closed && !ca.ok ? `<p class="jd-why">${esc(ca.m)} ${s.rs ? "" : '<a hr
     const btn = f.querySelector("button[type=submit]");
     btn.disabled = true;
     try {
-      await api("POST", "/public/contact", { name: s.n, email: s.e, message: `[${v.topic}] ${msg}` });
+      await api("POST", "/student/contact", { topic: v.topic, message: msg });
       f.reset();
       toast("Message sent. The placement cell will get back to you.");
     } catch (e) {
